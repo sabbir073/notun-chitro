@@ -99,3 +99,5 @@ img { max-width: 100%; height: auto; }
 .prose-bn iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 4px; }
 [data-low="1"] .thumb img { filter: blur(0); }
 [data-low="1"] .lowdata-hide { display: none !important; }
+
+.prose-bn iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 6px; }

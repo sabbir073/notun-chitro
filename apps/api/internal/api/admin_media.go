@@ -44,6 +44,10 @@ func (s *Server) listMedia(w http.ResponseWriter, r *http.Request) error {
 		args = append(args, text)
 		where += " AND (m.caption || ' ' || m.credit || ' ' || m.title) ILIKE '%' || $" + itoa(len(args)) + " || '%'"
 	}
+	if id := httpx.QueryInt(r, "id", 0); id > 0 {
+		args = append(args, id)
+		where += " AND m.id=$" + itoa(len(args))
+	}
 	if q.Get("mine") == "1" {
 		args = append(args, auth.FromCtx(r.Context()).ID)
 		where += " AND m.uploaded_by=$" + itoa(len(args))

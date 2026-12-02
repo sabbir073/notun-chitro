@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "@fontsource/noto-sans-bengali/400.css";
+@import "@fontsource/noto-sans-bengali/600.css";
+@import "@fontsource/noto-sans-bengali/700.css";
+
+@theme inline {
+  --color-brand: #0b4f27;
+  --color-accent: #078a3b;
+  --color-danger: #e01f26;
+  --color-ink: #16201a;
+  --color-ink2: #4a5a50;
+  --color-ink3: #7b8a80;
+  --color-rule: #e2e8e4;
+  --color-bg: #f4f7f5;
+  --color-g50: #e9f5ee;
+  --font-sans: "Noto Sans Bengali", system-ui, sans-serif;
+}
+
+@layer base {
+  html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-bg); }
+  body { min-height: 100vh; font-size: 15px; line-height: 1.6; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+}
+
+.inp { width: 100%; border: 1px solid var(--color-rule); border-radius: 6px; padding: 8px 12px; background: #fff; font-size: 15px; }
+.inp:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgb(7 138 59 / .15); }
+.card { background: #fff; border: 1px solid var(--color-rule); border-radius: 10px; }
+
+/* Rich text editor */
+.editor .ProseMirror { min-height: 420px; padding: 20px 24px; outline: none; font-size: 18px; line-height: 1.9; }
+.editor .ProseMirror > * + * { margin-top: .9em; }
+.editor .ProseMirror h2 { font-size: 1.45em; font-weight: 700; line-height: 1.4; }
+.editor .ProseMirror h3 { font-size: 1.2em; font-weight: 700; }
+.editor .ProseMirror blockquote { border-left: 4px solid var(--color-danger); padding-left: 14px; color: var(--color-danger); font-weight: 600; }
+.editor .ProseMirror ul { list-style: disc; padding-left: 1.4em; }
+.editor .ProseMirror ol { list-style: decimal; padding-left: 1.4em; }
+.editor .ProseMirror a { color: var(--color-accent); text-decoration: underline; }
+.editor .ProseMirror img { max-width: 100%; border-radius: 6px; }
+.editor .ProseMirror iframe { width: 100%; aspect-ratio: 16/9; height: auto; }
+.editor .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-ink3); float: left; height: 0; pointer-events: none; }

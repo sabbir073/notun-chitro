@@ -65,6 +65,10 @@ var sanitizer = func() *bluemonday.Policy {
 	p.AllowAttrs("src", "alt", "width", "height", "loading").OnElements("img")
 	p.AllowAttrs("style").Matching(regexp.MustCompile(`^text-align:\s*(left|right|center|justify);?$`)).OnElements("p", "h2", "h3", "h4")
 	p.AllowAttrs("target", "rel").OnElements("a")
+	// Embedded video: YouTube only.
+	p.AllowElements("iframe")
+	p.AllowAttrs("src").Matching(regexp.MustCompile(`^https://www\.youtube(-nocookie)?\.com/embed/[\w-]+(\?[\w=&;%-]*)?$`)).OnElements("iframe")
+	p.AllowAttrs("width", "height", "allowfullscreen", "frameborder", "allow", "loading").OnElements("iframe")
 	return p
 }()
 

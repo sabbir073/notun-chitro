@@ -3,11 +3,12 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api && \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
+RUN CGO_ENABLED=0 go build -tags timetzdata -trimpath -ldflags="-s -w" -o /out/api ./cmd/api && \
+    CGO_ENABLED=0 go build -tags timetzdata -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates tzdata wget && adduser -D -u 10001 app
+# Time zone data is compiled into the binaries (timetzdata); CA certificates and wget ship with the base image.
+RUN adduser -D -u 10001 app
 ENV TZ=Asia/Dhaka
 WORKDIR /app
 COPY --from=build /out/ /app/
