@@ -22,7 +22,7 @@ function Box({ title, children, open = true }: { title: string; children: React.
 export default function ArticleEditor() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { can } = useMe();
+  const { can, site } = useMe();
   const toast = useToast();
   const { run, busy } = useAction();
   const [a, setA] = useState<any | null>(null);
@@ -115,7 +115,7 @@ export default function ArticleEditor() {
         <span className="flex-1" />
         <span className="text-[13px] text-ink3 hidden md:inline">{bnInt(words || a.word_count)} শব্দ</span>
         <Btn kind="ghost" small onClick={() => get(`/articles/${id}/revisions`).then((r) => { setRevs(r); setModal("revisions"); })}>ইতিহাস</Btn>
-        {a.status === "published" && <a className="rounded-md border border-rule bg-white px-3 py-1.5 text-[13px] font-semibold" target="_blank" rel="noopener" href={`http://${typeof location !== "undefined" ? location.hostname : "localhost"}:3000/${a.section?.slug || "news"}/${a.id}/${a.slug}`}>সাইটে দেখুন ↗</a>}
+        {a.status === "published" && <a className="rounded-md border border-rule bg-white px-3 py-1.5 text-[13px] font-semibold" target="_blank" rel="noopener" href={`${site}/${a.section?.slug || "news"}/${a.id}/${a.slug}`}>সাইটে দেখুন ↗</a>}
         {!ro && <Btn kind="soft" onClick={() => save()} disabled={busy}>{busy ? "…" : "সংরক্ষণ"}</Btn>}
         {!ro && a.status === "draft" && !meta.can_publish && <Btn onClick={() => act(() => post(`/articles/${id}/submit`), "রিভিউর জন্য পাঠানো হয়েছে")} disabled={busy}>রিভিউতে পাঠান</Btn>}
         {!ro && meta.can_publish && a.status !== "published" && <><Btn kind="ghost" onClick={() => { setText(""); setModal("schedule"); }}>সময় নির্ধারণ</Btn><Btn onClick={() => act(() => post(`/articles/${id}/publish`), "প্রকাশিত হয়েছে। সাইটে কয়েক সেকেন্ডে দেখা যাবে।")} disabled={busy}>প্রকাশ করুন</Btn></>}

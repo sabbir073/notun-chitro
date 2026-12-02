@@ -2,7 +2,9 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Retries: a slow connection should not fail the whole build.
+RUN npm config set fetch-retries 5 && npm config set fetch-retry-maxtimeout 120000 && \
+    (npm ci --no-audit --no-fund || npm ci --no-audit --no-fund || npm ci --no-audit --no-fund)
 
 FROM node:22-alpine AS build
 WORKDIR /app

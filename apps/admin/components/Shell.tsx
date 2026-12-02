@@ -8,7 +8,7 @@ import { Btn, Field, Loading, ToastHost, useAction } from "@/components/ui";
 
 export type Me = { id: number; email: string; name: string; role_key: string; role_name: string; permissions: string[]; totp_enabled: boolean; require_2fa: boolean };
 type MeRes = { user: Me; mfa_required: boolean; mfa_setup_required: boolean };
-const MeCtx = createContext<{ me: Me; can: (p: string) => boolean }>({ me: {} as Me, can: () => false });
+const MeCtx = createContext<{ me: Me; can: (p: string) => boolean; site: string }>({ me: {} as Me, can: () => false, site: "" });
 export const useMe = () => useContext(MeCtx);
 
 const NAV: { group: string; items: { href: string; label: string; perm?: string }[] }[] = [
@@ -73,9 +73,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [site, setSite] = useState("/");
   useEffect(() => {
-    // Local test: the public site runs on port 3000. In production the link comes from Settings → site URL.
-    if (/^(localhost|127\.|192\.168\.)/.test(location.hostname)) setSite(`http://${location.hostname}:3000`);
-    else fetch("/api/v1/public/bootstrap").then((r) => r.json()).then((b) => setSite(b.settings?.site_url || "/")).catch(() => {});
+    fetch("/site-url").then((r) => r.json()).then((d) => setSite(d.url)).catch(() => {});
   }, []);
   const load = () => get<MeRes>("/auth/me").then(setRes).catch(() => router.replace("/login"));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
@@ -89,7 +87,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const can = (p: string) => me.permissions.includes(p);
   const active = (href: string) => (href === "/" ? path === "/" : href === "/articles" ? path === "/articles" || (/^\/articles\/\d+/.test(path)) : path.startsWith(href));
   return (
-    <MeCtx.Provider value={{ me, can }}>
+    <MeCtx.Provider value={{ me, can, site }}>
       <ToastHost>
         <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
           <aside className={`${open ? "block" : "hidden"} lg:block bg-brand text-white overflow-y-auto fixed inset-0 z-40 lg:sticky lg:inset-auto lg:top-0 lg:h-screen lg:z-auto`}>

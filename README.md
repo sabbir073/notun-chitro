@@ -16,7 +16,7 @@ Bangla news site for notunchitro.com: public site, newsroom CMS and API.
 3. Copy the settings file: `copy .env.example .env` (Mac/Linux: `cp .env.example .env`).
 4. Start everything: `docker compose up -d --build`. The first run takes a few minutes.
 5. Open:
-   - Site: http://localhost:3000
+   - Site: http://localhost:3000 (if port 3000, 3001 or 8080 is already used on your PC, change `WEB_PORT`, `ADMIN_PORT` or `API_PORT` in `.env`)
    - CMS: http://localhost:3001
 
 First CMS login: `admin@notunchitro.com` / `ChangeMe!2026` (from `.env`). The CMS then asks you to set up
