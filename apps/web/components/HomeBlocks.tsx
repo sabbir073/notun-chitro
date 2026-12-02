@@ -14,7 +14,7 @@ function Lead({ b, boot }: { b: Block; boot: Bootstrap }) {
   if (!lead) return null;
   const under = rest.slice(0, 2), side = rest.slice(2, 5);
   return (
-    <section className="wrap py-6 md:py-7 grid gap-7 lg:grid-cols-[620px_300px_300px] lg:justify-between">
+    <section className="wrap py-6 md:py-7 grid gap-7 lg:grid-cols-[minmax(0,620fr)_minmax(0,300fr)_minmax(0,300fr)] lg:gap-[30px]">
       <div>
         <article className="flex flex-col gap-2.5">
           <Link href={articleHref(lead)}><Thumb img={lead.image} w={620} h={349} alt={lead.headline} priority sizes="(max-width:1024px) 100vw, 620px" /></Link>
@@ -75,7 +75,7 @@ function SectionBig({ b }: { b: Block }) {
   return (
     <section className="wrap py-8">
       <SectionHeader title={b.title || b.section?.name || ""} href={sec(b.section)} />
-      <div className="grid gap-7 lg:grid-cols-[630px_1fr]">
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,630fr)_minmax(0,622fr)]">
         <StoryCard a={first} w={630} h={394} size="l" kicker={false} />
         <div className="grid grid-cols-2 gap-x-5 gap-y-6 content-start">{rest.slice(0, 4).map((a) => <StoryCard key={a.id} a={a} w={300} h={169} kicker={false} />)}</div>
       </div>
