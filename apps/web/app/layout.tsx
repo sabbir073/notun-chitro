@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
   const b = await getBootstrap();
   const s = b.settings;
-  const face = (v: string) => FONTS[v] || (v === "custom" && custom ? '"NC Custom"' : FONTS.hind);
+  const face = (v: string) => FONTS[v] || (v === "custom" && custom ? '"NC Custom"' : FONTS.noto_serif);
   const clean = (u: unknown) => (typeof u === "string" && /^(https:\/\/|\/)[^\s"'()\\<>]+$/.test(u) ? u : "");
   const cu = clean(s.font_custom_url), cb = clean(s.font_custom_bold_url) || cu;
   const custom = cu ? `@font-face{font-family:"NC Custom";src:url("${cu}");font-weight:100 500;font-display:swap}@font-face{font-family:"NC Custom";src:url("${cb}");font-weight:600 900;font-display:swap}` : "";

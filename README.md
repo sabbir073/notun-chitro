@@ -85,8 +85,8 @@ renders each page about once a minute.
   login screen); the choice is remembered in their browser. The public site is always Bangla.
   The CMS code carries Bangla text; English lives in one file, `apps/admin/lib/i18n-en.ts`, keyed by the Bangla
   text. Text inside JSX is translated automatically (`apps/admin/lib/jsx/`); add a line to that file for new text.
-- Site fonts are chosen in সেটিংস → ডিজাইন ও রং (Settings → Design & colours): Hind Siliguri (default), Anek Bangla,
-  Noto Sans Bengali, Noto Serif Bengali, or a custom font by giving the address of a licensed `.woff2` file.
+- Site fonts are chosen in সেটিংস → ডিজাইন ও রং (Settings → Design & colours): Noto Serif Bengali (default), Hind Siliguri, Anek Bangla,
+  Noto Sans Bengali, or a custom font by giving the address of a licensed `.woff2` file.
 
 ## Security notes
 

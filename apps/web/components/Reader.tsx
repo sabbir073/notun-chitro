@@ -314,7 +314,7 @@ export function PhotocardButton({ headline, image, logo, site, date, brand }: { 
       const g = c.getContext("2d")!;
       // Use the fonts chosen in CMS settings (CSS variables set in layout.tsx).
       const css = getComputedStyle(document.documentElement);
-      const HEAD = css.getPropertyValue("--f-head").trim() || '"Hind Siliguri"', BODY = css.getPropertyValue("--f-body").trim() || '"Hind Siliguri"';
+      const HEAD = css.getPropertyValue("--f-head").trim() || '"Noto Serif Bengali"', BODY = css.getPropertyValue("--f-body").trim() || '"Noto Serif Bengali"';
       await Promise.all([document.fonts.load(`700 58px ${HEAD}`, headline), document.fonts.load(`600 30px ${BODY}`, date)]);
       g.fillStyle = "#ffffff"; g.fillRect(0, 0, S, S);
       const [photo, lg] = await Promise.all([image ? loadImg(image) : null, loadImg(logo)]);

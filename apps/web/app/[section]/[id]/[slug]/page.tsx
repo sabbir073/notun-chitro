@@ -102,7 +102,7 @@ export default async function ArticlePage({ params }: Props) {
             {d.event && <Link href={`/topic/${d.event.slug}`} className="bg-g50 text-accent rounded-full px-3 py-0.5">ঘটনাপ্রবাহ: {d.event.name} ›</Link>}
             {a.is_sponsored && <span className="bg-paper border border-rule rounded px-2 py-0.5 text-ink2">{s.sponsored_label}</span>}
           </div>
-          <h1 className="h-serif font-bold text-[28px] md:text-[40px] leading-[1.3]">{a.headline}</h1>
+          <h1 className="h-serif font-extrabold text-[28px] md:text-[40px] leading-[1.32]">{a.headline}</h1>
           {a.subheadline && <p className="h-serif text-xl text-ink2 mt-2">{a.subheadline}</p>}
           {a.summary && <p className="text-lg text-ink2 mt-3">{a.summary}</p>}
 

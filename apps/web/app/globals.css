@@ -4,9 +4,14 @@
 @import "@fontsource/noto-sans-bengali/bengali-700.css";
 @import "@fontsource/noto-sans-bengali/latin-400.css";
 @import "@fontsource/noto-sans-bengali/latin-600.css";
+@import "@fontsource/noto-serif-bengali/bengali-400.css";
 @import "@fontsource/noto-serif-bengali/bengali-600.css";
 @import "@fontsource/noto-serif-bengali/bengali-700.css";
+@import "@fontsource/noto-serif-bengali/bengali-800.css";
+@import "@fontsource/noto-serif-bengali/latin-400.css";
+@import "@fontsource/noto-serif-bengali/latin-600.css";
 @import "@fontsource/noto-serif-bengali/latin-700.css";
+@import "@fontsource/noto-serif-bengali/latin-800.css";
 @import "@fontsource/hind-siliguri/bengali-400.css";
 @import "@fontsource/hind-siliguri/bengali-600.css";
 @import "@fontsource/hind-siliguri/bengali-700.css";
@@ -71,14 +76,14 @@
   --color-g100: var(--green-100);
   --color-r50: var(--red-50);
   /* Body and headline fonts are chosen in CMS → Settings → design (injected in layout.tsx). */
-  --font-sans: var(--f-body, "Hind Siliguri"), "Noto Sans Bengali", system-ui, sans-serif;
-  --font-serif: var(--f-head, "Hind Siliguri"), "Noto Sans Bengali", sans-serif;
+  --font-sans: var(--f-body, "Noto Serif Bengali"), "Hind Siliguri", system-ui, sans-serif;
+  --font-serif: var(--f-head, "Noto Serif Bengali"), "Hind Siliguri", serif;
   --breakpoint-xl: 1360px;
 }
 
 @layer base {
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.65; }
+body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.7; }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; height: auto; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
