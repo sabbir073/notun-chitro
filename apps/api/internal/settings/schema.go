@@ -176,8 +176,10 @@ var Schema = []Group{
 		Description: "উইজেট চালু/বন্ধ ও ডেটার উৎস। ম্যানুয়াল ডেটা 'উইজেট ডেটা' পাতায় দিন।",
 		Fields: []Field{
 			{Key: "w_prayer", Label: "নামাজের সময়সূচি", Type: TBool, Default: true, Public: true},
-			{Key: "prayer_city", Label: "নামাজের সময়ের শহর", Type: TText, Default: "Dhaka", Public: true},
-			{Key: "prayer_method", Label: "হিসাব পদ্ধতি (Aladhan method)", Type: TSelect, Default: "1", Options: []Option{{"1", "Karachi (বাংলাদেশে প্রচলিত)"}, {"2", "ISNA"}, {"3", "MWL"}, {"4", "Umm al-Qura"}}},
+			{Key: "prayer_city", Label: "নামাজের সময়ের শহর (দেখানোর নাম)", Type: TText, Default: "ঢাকা", Public: true},
+			{Key: "prayer_lat", Label: "অক্ষাংশ (latitude)", Type: TText, Default: "23.8103", Help: "সময় সার্ভারেই হিসাব হয়, কোনো API লাগে না"},
+			{Key: "prayer_lon", Label: "দ্রাঘিমাংশ (longitude)", Type: TText, Default: "90.4125"},
+			{Key: "prayer_method", Label: "হিসাব পদ্ধতি", Type: TSelect, Default: "1", Options: []Option{{"1", "Karachi (বাংলাদেশে প্রচলিত)"}, {"2", "ISNA"}, {"3", "MWL"}, {"4", "Umm al-Qura"}}},
 			{Key: "prayer_school", Label: "মাযহাব", Type: TSelect, Default: "1", Options: []Option{{"1", "হানাফি"}, {"0", "শাফেয়ি"}}},
 			{Key: "w_weather", Label: "আবহাওয়া", Type: TBool, Default: true, Public: true},
 			{Key: "weather_api_key", Label: "OpenWeatherMap API key", Type: TSecret, Help: "খালি থাকলে Open-Meteo (বিনামূল্যে, কী লাগে না) ব্যবহার হবে"},

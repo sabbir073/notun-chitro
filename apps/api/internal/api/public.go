@@ -13,6 +13,7 @@ import (
 
 	"github.com/sabbir073/notun-chitro/apps/api/internal/auth"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/httpx"
+	"github.com/sabbir073/notun-chitro/apps/api/internal/settings"
 )
 
 func (s *Server) ttl(ctx context.Context) time.Duration {
@@ -34,7 +35,22 @@ func (s *Server) cached(w http.ResponseWriter, r *http.Request, key string, fn f
 
 func (s *Server) pubBootstrap(w http.ResponseWriter, r *http.Request) error {
 	return s.cached(w, r, "bootstrap", func(ctx context.Context) (any, error) {
-		out := map[string]any{"settings": s.Settings.Public(ctx)}
+		pub := s.Settings.Public(ctx)
+		// Resolve media-library settings (logo, favicon…) to object keys.
+		for _, g := range settings.Schema {
+			for _, f := range g.Fields {
+				if f.Type != settings.TMedia || !f.Public {
+					continue
+				}
+				if id, ok := pub[f.Key].(float64); ok && id > 0 {
+					var key string
+					if s.DB.QueryRow(ctx, `SELECT object_key FROM media WHERE id=$1`, int64(id)).Scan(&key) == nil {
+						pub[strings.TrimSuffix(f.Key, "_media_id")+"_key"] = key
+					}
+				}
+			}
+		}
+		out := map[string]any{"settings": pub}
 		menus := map[string]any{}
 		rows, _ := s.DB.Query(ctx, `SELECT key FROM menus`)
 		keys := []string{}
@@ -108,8 +124,28 @@ func (s *Server) pubHome(w http.ResponseWriter, r *http.Request) error {
 func (s *Server) pubLatest(w http.ResponseWriter, r *http.Request) error {
 	page := httpx.QueryInt(r, "page", 1)
 	per := min(httpx.QueryInt(r, "per", 20), 50)
-	return s.cached(w, r, fmt.Sprintf("latest:%d:%d", page, per), func(ctx context.Context) (any, error) {
-		items, err := s.latestCards(ctx, 0, per, (page-1)*per, nil)
+	typ := r.URL.Query().Get("type")
+	switch typ {
+	case "", "video", "photo", "podcast", "opinion", "live", "shorts":
+	default:
+		return httpx.ErrNotFound
+	}
+	return s.cached(w, r, fmt.Sprintf("latest:%s:%d:%d", typ, page, per), func(ctx context.Context) (any, error) {
+		var items []Card
+		var err error
+		isShort := `coalesce((a.transparency->>'is_short')::bool,false)`
+		switch typ {
+		case "":
+			items, err = s.latestCards(ctx, 0, per, (page-1)*per, nil)
+		case "shorts":
+			items, err = s.cards(ctx, published+` AND a.type='video' AND `+isShort+` ORDER BY a.published_at DESC LIMIT $1 OFFSET $2`, per, (page-1)*per)
+		case "video":
+			items, err = s.cards(ctx, published+` AND a.type='video' AND NOT `+isShort+` ORDER BY a.published_at DESC LIMIT $1 OFFSET $2`, per, (page-1)*per)
+		case "opinion":
+			items, err = s.cards(ctx, published+` AND a.type IN ('opinion','editorial') ORDER BY a.published_at DESC LIMIT $1 OFFSET $2`, per, (page-1)*per)
+		default:
+			items, err = s.cards(ctx, published+` AND a.type=$3 ORDER BY a.published_at DESC LIMIT $1 OFFSET $2`, per, (page-1)*per, typ)
+		}
 		return map[string]any{"items": items, "page": page, "has_more": len(items) == per}, err
 	})
 }

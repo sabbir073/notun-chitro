@@ -2,12 +2,14 @@ package worker
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/sabbir073/notun-chitro/apps/api/internal/bangla"
+	"github.com/sabbir073/notun-chitro/apps/api/internal/prayer"
 )
 
 var weatherCodes = map[int]string{0: "রোদ", 1: "পরিষ্কার", 2: "আংশিক মেঘলা", 3: "মেঘলা", 45: "কুয়াশা", 48: "কুয়াশা", 51: "গুঁড়ি বৃষ্টি", 53: "গুঁড়ি বৃষ্টি", 55: "গুঁড়ি বৃষ্টি",
@@ -43,39 +45,40 @@ func (w *Worker) refreshWeather(ctx context.Context) error {
 	return nil
 }
 
-var prayerNames = [][2]string{{"Fajr", "ফজর"}, {"Sunrise", "সূর্যোদয়"}, {"Dhuhr", "যোহর"}, {"Asr", "আসর"}, {"Maghrib", "মাগরিব"}, {"Isha", "এশা"}}
-
-func to12(hm string) string {
-	t, err := time.Parse("15:04", strings.Fields(hm)[0])
-	if err != nil {
-		return hm
-	}
-	return bangla.Digits(t.Format("3:04"))
-}
-
+// refreshPrayer computes today's times locally from the latitude/longitude in
+// CMS → Settings → উইজেট, so it needs no API key and never fails offline.
 func (w *Worker) refreshPrayer(ctx context.Context) error {
 	if !w.Settings.Bool(ctx, "w_prayer") {
 		return nil
 	}
-	city := w.Settings.String(ctx, "prayer_city")
-	method := w.Settings.String(ctx, "prayer_method")
-	school := w.Settings.String(ctx, "prayer_school")
-	var res struct {
-		Data struct {
-			Timings map[string]string `json:"timings"`
-		} `json:"data"`
+	lat, _ := strconv.ParseFloat(w.Settings.String(ctx, "prayer_lat"), 64)
+	lon, _ := strconv.ParseFloat(w.Settings.String(ctx, "prayer_lon"), 64)
+	if lat == 0 && lon == 0 {
+		lat, lon = 23.8103, 90.4125
 	}
-	url := fmt.Sprintf("https://api.aladhan.com/v1/timingsByCity?city=%s&country=Bangladesh&method=%s&school=%s", city, method, school)
-	if err := w.getJSON(ctx, url, &res); err != nil {
-		return err
+	m, ok := prayer.Methods[w.Settings.String(ctx, "prayer_method")]
+	if !ok {
+		m = prayer.Methods["1"]
 	}
-	rows := []map[string]any{}
-	for _, n := range prayerNames {
-		if v, ok := res.Data.Timings[n[0]]; ok {
-			rows = append(rows, map[string]any{"key": strings.ToLower(n[0]), "label": n[1], "value": to12(v)})
-		}
+	asr := 2.0
+	if w.Settings.String(ctx, "prayer_school") == "0" {
+		asr = 1
 	}
-	w.saveWidget(ctx, "prayer", "aladhan", map[string]any{"city": city, "rows": rows})
+	loc, err := time.LoadLocation("Asia/Dhaka")
+	if err != nil {
+		loc = time.FixedZone("BST", 6*3600)
+	}
+	t := prayer.Compute(time.Now().In(loc), lat, lon, loc, m, asr)
+	f := func(x time.Time) string { return bangla.Digits(x.Format("3:04")) }
+	rows := []map[string]any{
+		{"key": "fajr", "label": "ফজর", "value": f(t.Fajr)}, {"key": "sunrise", "label": "সূর্যোদয়", "value": f(t.Sunrise)},
+		{"key": "dhuhr", "label": "যোহর", "value": f(t.Dhuhr)}, {"key": "asr", "label": "আসর", "value": f(t.Asr)},
+		{"key": "maghrib", "label": "মাগরিব", "value": f(t.Maghrib)}, {"key": "isha", "label": "এশা", "value": f(t.Isha)},
+	}
+	b, _ := json.Marshal(map[string]any{"city": w.Settings.String(ctx, "prayer_city"), "rows": rows, "date": time.Now().In(loc).Format("2006-01-02")})
+	w.DB.Exec(ctx, `INSERT INTO widget_data(key,data,source,fetched_at) VALUES('prayer',$1,'calculated',now())
+		ON CONFLICT (key) DO UPDATE SET data=EXCLUDED.data, source='calculated', fetched_at=now()`, b)
+	w.Cache.Bump(ctx)
 	return nil
 }
 

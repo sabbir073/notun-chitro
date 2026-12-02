@@ -1,0 +1,15 @@
+const p = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+export const IconSearch = (x: any) => <svg {...p} {...x}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
+export const IconPin = (x: any) => <svg {...p} {...x}><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg>;
+export const IconUser = (x: any) => <svg {...p} {...x}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5" /></svg>;
+export const IconMoon = (x: any) => <svg {...p} {...x}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>;
+export const IconSun = (x: any) => <svg {...p} {...x}><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>;
+export const IconMenu = (x: any) => <svg {...p} {...x}><path d="M4 6h16M4 12h16M4 18h16" /></svg>;
+export const IconClose = (x: any) => <svg {...p} {...x}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+export const IconPlay = (x: any) => <svg {...p} fill="currentColor" stroke="none" {...x}><path d="M8 5v14l11-7z" /></svg>;
+export const IconHome = (x: any) => <svg {...p} {...x}><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>;
+export const IconClock = (x: any) => <svg {...p} {...x}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+export const IconCamera = (x: any) => <svg {...p} {...x}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+export const IconMic = (x: any) => <svg {...p} {...x}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
+export const IconChevron = (x: any) => <svg {...p} width={14} height={14} {...x}><path d="m6 9 6 6 6-6" /></svg>;
+export const ICONS: Record<string, (x: any) => any> = { home: IconHome, clock: IconClock, pin: IconPin, play: IconPlay, menu: IconMenu, search: IconSearch, user: IconUser };

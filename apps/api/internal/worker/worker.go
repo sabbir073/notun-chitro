@@ -40,7 +40,7 @@ func (w *Worker) Run(ctx context.Context) error {
 	go w.every(ctx, 15*time.Second, "scheduler", w.publishScheduled)
 	go w.every(ctx, 30*time.Second, "views", w.flushViews)
 	go w.every(ctx, 30*time.Minute, "weather", w.refreshWeather)
-	go w.every(ctx, 6*time.Hour, "prayer", w.refreshPrayer)
+	go w.every(ctx, time.Hour, "prayer", w.refreshPrayer)
 	go w.every(ctx, 3*time.Hour, "currency", w.refreshCurrency)
 	go w.every(ctx, time.Hour, "cleanup", w.cleanup)
 

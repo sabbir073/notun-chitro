@@ -143,10 +143,12 @@ func SeedDemo(ctx context.Context, db *pgxpool.Pool, upload Uploader) error {
 	widgets := map[string]string{
 		"gold":        `{"unit":"প্রতি ভরি","rows":[{"label":"২২ ক্যারেট","value":"১,৫৮,৮০৫"},{"label":"২১ ক্যারেট","value":"১,৫১,৬০৮"},{"label":"১৮ ক্যারেট","value":"১,২৯,৯৮৪"},{"label":"সনাতন","value":"১,০৭,৮২৮"},{"label":"রুপা (২২ ক্যা.)","value":"২,৭৮৩"}]}`,
 		"scores":      `{"title":"ক্রিকেট","rows":[{"label":"বাংলাদেশ","value":"২৪৫/৬ (৪৬.২)","live":true},{"label":"জিম্বাবুয়ে","value":"২৪৪/৯ (৫০)"},{"label":"চাই আর ২২ রান","value":"২০ বল"}],"note":"লাইভ · তৃতীয় ওয়ানডে, মিরপুর"}`,
+		"weather":     `{"rows":[{"label":"ঢাকা","value":"২১° · কুয়াশা"},{"label":"চট্টগ্রাম","value":"২৩° · রোদ"},{"label":"রাজশাহী","value":"১৫° · শীত"},{"label":"সিলেট","value":"১৯° · মেঘলা"},{"label":"রংপুর","value":"১৩° · শীত"}]}`,
+		"currency":    `{"unit":"টাকায়","rows":[{"label":"মার্কিন ডলার","value":"১২২.০০"},{"label":"ইউরো","value":"১৪১.৮০"},{"label":"পাউন্ড","value":"১৬২.৪৫"},{"label":"সৌদি রিয়াল","value":"৩২.৫০"},{"label":"ভারতীয় রুপি","value":"১.৪০"}]}`,
 		"daily_brief": `{"title":"৫ মিনিটে আজকের গুরুত্বপূর্ণ সব খবর","edition":"সন্ধ্যা সংস্করণ","approved":true,"items":["উত্তরাঞ্চলে শৈত্যপ্রবাহের শঙ্কা, ১২ জেলায় শীতবস্ত্র বিতরণ","নভেম্বরে রেমিট্যান্স ২৯৮ কোটি ডলার, এক মাসে সর্বোচ্চ","বিশ্বকাপ বাছাইয়ে শেষ মুহূর্তের গোলে বাংলাদেশের জয়","মেট্রোরেল চলবে রাত ১১টা পর্যন্ত"],"note":"এআই সহায়তায় তৈরি, সম্পাদক যাচাইকৃত"}`,
 	}
 	for k, v := range widgets {
-		db.Exec(ctx, `INSERT INTO widget_data(key,data,source) VALUES($1,$2,'manual') ON CONFLICT DO NOTHING`, k, v)
+		db.Exec(ctx, `INSERT INTO widget_data(key,data,source) VALUES($1,$2,'demo') ON CONFLICT DO NOTHING`, k, v)
 	}
 	slog.Info("seeded demo content", "articles", k+10)
 	return nil
