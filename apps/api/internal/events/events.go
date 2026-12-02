@@ -21,7 +21,16 @@ type Event struct {
 	Paths      []string `json:"paths,omitempty"`
 	Tags       []string `json:"tags,omitempty"`
 	Breaking   bool     `json:"breaking,omitempty"`
+	// Push, when set, asks the worker to send a web push notification.
+	Push *PushMsg `json:"push,omitempty"`
 	OccurredAt time.Time `json:"occurred_at"`
+}
+
+type PushMsg struct {
+	Title string `json:"title"`
+	Body  string `json:"body,omitempty"`
+	URL   string `json:"url,omitempty"`
+	By    int64  `json:"by,omitempty"`
 }
 
 // EmitTx stores an event in the outbox inside tx.

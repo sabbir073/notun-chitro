@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"log/slog"
+	"math"
 	"math/rand"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 )
 
 // Uploader stores bytes and returns the object key.
-type Uploader func(ctx context.Context, data []byte) (string, error)
+type Uploader func(ctx context.Context, data []byte, filename string) (string, error)
 
 var demoHeadlines = map[string][]string{
 	"national":      {"উত্তরাঞ্চলে শৈত্যপ্রবাহের শঙ্কা, ১২ জেলায় শীতবস্ত্র বিতরণ শুরু করছে প্রশাসন", "পদ্মা সেতুতে রেলের দ্বিতীয় লাইনের কাজ শুরু হচ্ছে জানুয়ারিতে", "সরকারি চাকরিতে আবেদনের বয়সসীমা নিয়ে নতুন প্রজ্ঞাপন", "ঢাকার ৫০টি মোড়ে বসছে স্মার্ট সিগন্যাল", "বিদ্যুৎ বিল অনলাইনে পরিশোধে নতুন অ্যাপ", "উপকূলে ১০টি নতুন সাইক্লোন শেল্টার নির্মাণ", "মেট্রোরেলের সময় বাড়ল, রাত ১১টা পর্যন্ত চলবে"},
@@ -70,7 +71,7 @@ func SeedDemo(ctx context.Context, db *pgxpool.Pool, upload Uploader) error {
 	db.QueryRow(ctx, `SELECT id FROM staff_users ORDER BY id LIMIT 1`).Scan(&adminID)
 	mediaIDs := []int64{}
 	for i := 0; i < len(palette); i++ {
-		key, err := upload(ctx, placeholderJPEG(i))
+		key, err := upload(ctx, placeholderJPEG(i), "demo.jpg")
 		if err != nil {
 			return fmt.Errorf("demo image: %w", err)
 		}
@@ -128,7 +129,7 @@ func SeedDemo(ctx context.Context, db *pgxpool.Pool, upload Uploader) error {
 	}
 	for i, h := range []string{"হাওরের জীবন: শীতের শুরুতে যেভাবে বদলে যায় কৃষকের দিন", "শীতে ঢাকার ফুটপাতে গরম কাপড়ের বাজার", "এক নজরে আজকের খেলার খবর", "কৃষকের মুখে আমন কাটার গল্প", "ঢাকার নতুন ফ্লাইওভার: কতটা সুবিধা মিলবে"} {
 		db.Exec(ctx, `INSERT INTO articles(slug,type,status,headline,primary_section_id,featured_media_id,author_id,published_at,first_published_at,video_url,body_html)
-			VALUES($1,'video','published',$2,(SELECT id FROM sections WHERE slug='video'),$3,$4,$5,$5,'https://www.youtube.com/watch?v=dQw4w9WgXcQ','<p>ভিডিও</p>')`, fmt.Sprintf("video-%d", i), h, mediaIDs[(i+2)%len(mediaIDs)], adminID, now.Add(-time.Duration(i+2)*time.Hour))
+			VALUES($1,'video','published',$2,(SELECT id FROM sections WHERE slug='video'),$3,$4,$5,$5,'https://www.youtube.com/watch?v=aqz-KE-bpKQ','<p>ভিডিও</p>')`, fmt.Sprintf("video-%d", i), h, mediaIDs[(i+2)%len(mediaIDs)], adminID, now.Add(-time.Duration(i+2)*time.Hour))
 	}
 	var pid int64
 	db.QueryRow(ctx, `INSERT INTO polls(question,is_active,show_on_home) VALUES('মেট্রোরেলের সময় রাত ১১টা পর্যন্ত বাড়ানোর সিদ্ধান্ত কি যথেষ্ট?',true,true) RETURNING id`).Scan(&pid)
@@ -151,5 +152,84 @@ func SeedDemo(ctx context.Context, db *pgxpool.Pool, upload Uploader) error {
 		db.Exec(ctx, `INSERT INTO widget_data(key,data,source) VALUES($1,$2,'demo') ON CONFLICT DO NOTHING`, k, v)
 	}
 	slog.Info("seeded demo content", "articles", k+10)
+	return nil
+}
+
+// toneWAV makes a short, quiet two-note tone so demo podcasts have something to play.
+func toneWAV(seconds int) []byte {
+	const rate = 8000
+	n := rate * seconds
+	var b bytes.Buffer
+	le := func(v uint32, size int) {
+		for i := 0; i < size; i++ {
+			b.WriteByte(byte(v >> (8 * i)))
+		}
+	}
+	b.WriteString("RIFF")
+	le(uint32(36+n), 4)
+	b.WriteString("WAVEfmt ")
+	le(16, 4)
+	le(1, 2)
+	le(1, 2)
+	le(rate, 4)
+	le(rate, 4)
+	le(1, 2)
+	le(8, 2)
+	b.WriteString("data")
+	le(uint32(n), 4)
+	for i := 0; i < n; i++ {
+		f := 440.0
+		if (i/(rate/2))%2 == 1 {
+			f = 554.37
+		}
+		b.WriteByte(byte(128 + 40*math.Sin(2*math.Pi*f*float64(i)/rate)))
+	}
+	return b.Bytes()
+}
+
+// SeedDemoExtras adds sample podcasts, shorts and Dhaka-tagged stories to an
+// existing demo database. It runs once, and only when demo stories are present.
+func SeedDemoExtras(ctx context.Context, db *pgxpool.Pool, upload Uploader) error {
+	var demo, done int
+	db.QueryRow(ctx, `SELECT (SELECT count(*) FROM articles WHERE slug LIKE 'demo-%'), (SELECT count(*) FROM articles WHERE slug='podcast-0')`).Scan(&demo, &done)
+	if demo == 0 || done > 0 {
+		return nil
+	}
+	var adminID int64
+	db.QueryRow(ctx, `SELECT id FROM staff_users ORDER BY id LIMIT 1`).Scan(&adminID)
+	mediaIDs := []int64{}
+	rows, _ := db.Query(ctx, `SELECT id FROM media WHERE kind='image' ORDER BY id LIMIT 6`)
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		mediaIDs = append(mediaIDs, id)
+	}
+	rows.Close()
+	if len(mediaIDs) == 0 {
+		return nil
+	}
+	key, err := upload(ctx, toneWAV(6), "demo.wav")
+	if err != nil {
+		return fmt.Errorf("demo audio: %w", err)
+	}
+	var audioID int64
+	db.QueryRow(ctx, `INSERT INTO media(object_key,kind,mime,size_bytes,title,uploaded_by) VALUES($1,'audio','audio/wave',0,'ডেমো অডিও',$2) RETURNING id`, key, adminID).Scan(&audioID)
+	now := time.Now()
+	for i, h := range []string{"আজকের সকাল: পাঁচ মিনিটে দিনের খবর", "অর্থনীতির হালচাল: রেমিট্যান্স কেন বাড়ছে", "মাঠের গল্প: বাছাইপর্বের জয় কীভাবে এল"} {
+		db.Exec(ctx, `INSERT INTO articles(slug,type,status,headline,summary,primary_section_id,featured_media_id,audio_media_id,author_id,published_at,first_published_at,body_html,body_text)
+			VALUES($1,'podcast','published',$2,'নতুন চিত্রের পডকাস্ট। এটি একটি নমুনা পর্ব।',(SELECT id FROM sections WHERE slug='podcast'),$3,$4,$5,$6,$6,'<p>এটি একটি নমুনা পডকাস্ট পর্ব। CMS থেকে নিজের অডিও ফাইল (MP3) যুক্ত করুন।</p>','নমুনা পডকাস্ট পর্ব')`,
+			fmt.Sprintf("podcast-%d", i), h, mediaIDs[(i+1)%len(mediaIDs)], audioID, adminID, now.Add(-time.Duration(i*3+1)*time.Hour))
+	}
+	for i, h := range []string{"৬০ সেকেন্ডে আজকের শীর্ষ খবর", "কুয়াশায় ঢাকা সকাল", "বিপিএল নিলাম এক মিনিটে", "শীতের পিঠা বানানোর সহজ উপায়"} {
+		db.Exec(ctx, `INSERT INTO articles(slug,type,status,headline,primary_section_id,featured_media_id,author_id,published_at,first_published_at,video_url,transparency,body_html)
+			VALUES($1,'video','published',$2,(SELECT id FROM sections WHERE slug='video'),$3,$4,$5,$5,'https://www.youtube.com/watch?v=aqz-KE-bpKQ','{"is_short":true}','<p>শর্টস</p>')`,
+			fmt.Sprintf("short-%d", i), h, mediaIDs[(i+3)%len(mediaIDs)], adminID, now.Add(-time.Duration(i+1)*90*time.Minute))
+	}
+	// Give Dhaka some local stories so "আমার জেলা" shows news for the default district.
+	db.Exec(ctx, `INSERT INTO article_locations(article_id,district_id,division_id)
+		SELECT a.id, d.id, d.division_id FROM articles a, districts d
+		WHERE d.name='Dhaka' AND a.slug LIKE 'demo-%' AND a.primary_section_id=(SELECT id FROM sections WHERE slug='national')
+		AND NOT EXISTS (SELECT 1 FROM article_locations l WHERE l.article_id=a.id)`)
+	slog.Info("seeded demo extras")
 	return nil
 }

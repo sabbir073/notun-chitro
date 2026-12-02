@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/sabbir073/notun-chitro/apps/api/internal/ai"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/auth"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/cache"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/config"
@@ -23,6 +24,7 @@ type Server struct {
 	Settings *settings.Service
 	Auth     *auth.Service
 	Media    *media.Store
+	AI       *ai.Client
 }
 
 func (s *Server) Router() http.Handler {
@@ -178,6 +180,16 @@ func (s *Server) adminRoutes(r chi.Router) {
 		r.With(auth.Require("settings.manage")).Put("/settings", httpx.H(s.putSettings))
 		r.With(auth.Require("settings.manage")).Post("/settings/test/{service}", httpx.H(s.testIntegration))
 		r.With(auth.Require("audit.view")).Get("/audit", httpx.H(s.listAudit))
+
+		r.With(auth.Require("article.create")).Post("/ai/assist", httpx.H(s.aiAssist))
+		r.With(auth.Require("widget.manage")).Post("/ai/brief", httpx.H(s.aiBrief))
+		r.With(auth.Require("settings.manage")).Get("/ai/usage", httpx.H(s.aiUsage))
+		r.With(auth.Require("analytics.view")).Get("/analytics", httpx.H(s.adminAnalytics))
+		r.With(auth.Require("article.publish.breaking")).Get("/push", httpx.H(s.adminPush))
+		r.With(auth.Require("article.publish.breaking")).Post("/push/send", httpx.H(s.adminPushSend))
+		r.With(auth.Require("settings.manage")).Post("/push/keys", httpx.H(s.adminPushKeys))
+		r.With(auth.Require("comment.moderate")).Get("/readers", httpx.H(s.adminReaders))
+		r.With(auth.Require("user.manage")).Put("/readers/{id}", httpx.H(s.adminReaderSet))
 	})
 }
 
@@ -205,4 +217,10 @@ func (s *Server) publicRoutes(r chi.Router) {
 	r.Get("/sitemap/news", httpx.H(s.pubSitemapNews))
 	r.Get("/sitemap/articles", httpx.H(s.pubSitemapArticles))
 	r.Get("/archive", httpx.H(s.pubArchive))
+	r.Post("/articles/{id}/ask", httpx.H(s.pubAsk))
+	r.Get("/articles/{id}/audio", httpx.H(s.pubAudio))
+	r.Post("/events", httpx.H(s.pubEvents))
+	r.Post("/push/subscribe", httpx.H(s.pubPushSubscribe))
+	r.Post("/push/unsubscribe", httpx.H(s.pubPushUnsubscribe))
+	r.Group(s.readerRoutes)
 }

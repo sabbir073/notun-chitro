@@ -208,6 +208,8 @@ type ArticleFull struct {
 	FeaturedMediaID  *int64         `json:"featured_media_id"`
 	VideoURL         string         `json:"video_url"`
 	AudioMediaID     *int64         `json:"audio_media_id"`
+	AudioKey         string         `json:"audio_key"`
+	AudioTitle       string         `json:"audio_title"`
 	IsBreaking       bool           `json:"is_breaking"`
 	IsSponsored      bool           `json:"is_sponsored"`
 	CommentsEnabled  bool           `json:"comments_enabled"`
@@ -267,6 +269,9 @@ func (s *Server) loadArticle(ctx context.Context, id int64) (*ArticleFull, error
 		&a.AuthorID, &a.AuthorName, &a.LockedBy, &a.LockedByName, &a.LockedAt, &a.ScheduledAt, &a.PublishedAt, &a.FirstPublishedAt, &a.CreatedAt, &a.UpdatedAt)
 	if err != nil {
 		return nil, err
+	}
+	if a.AudioMediaID != nil {
+		s.DB.QueryRow(ctx, `SELECT object_key, title FROM media WHERE id=$1`, *a.AudioMediaID).Scan(&a.AudioKey, &a.AudioTitle)
 	}
 	a.SectionIDs = []int{}
 	rows, _ := s.DB.Query(ctx, `SELECT section_id FROM article_sections WHERE article_id=$1`, id)
@@ -571,14 +576,21 @@ func PublishNow(ctx context.Context, db interface {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	var breaking bool
-	err = tx.QueryRow(ctx, `UPDATE articles SET status='published', published_at = CASE WHEN status='published' THEN published_at ELSE now() END,
+	var breaking, sendPush, first bool
+	var headline, summary string
+	err = tx.QueryRow(ctx, `WITH old AS (SELECT first_published_at IS NULL AS first FROM articles WHERE id=$1)
+		UPDATE articles SET status='published', published_at = CASE WHEN status='published' THEN published_at ELSE now() END,
 		first_published_at = coalesce(first_published_at, now()), scheduled_at=NULL, locked_by=NULL, locked_at=NULL, updated_at=now()
-		WHERE id=$1 RETURNING is_breaking`, id).Scan(&breaking)
+		WHERE id=$1 RETURNING is_breaking, send_push, headline, summary, (SELECT first FROM old)`, id).Scan(&breaking, &sendPush, &headline, &summary, &first)
 	if err != nil {
 		return err
 	}
-	if err := events.EmitTx(ctx, tx, events.Event{Type: "article.published", ArticleID: id, Breaking: breaking}); err != nil {
+	ev := events.Event{Type: "article.published", ArticleID: id, Breaking: breaking}
+	if sendPush && first {
+		// The worker fills in the story URL.
+		ev.Push = &events.PushMsg{Title: headline, Body: summary}
+	}
+	if err := events.EmitTx(ctx, tx, ev); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

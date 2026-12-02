@@ -7,11 +7,12 @@ import { bnDate, bnNum } from "@/lib/bn";
 import { imgUrl, mediaUrl } from "@/lib/img";
 import { AdSlot } from "@/components/AdSlot";
 import { articleHref, SectionHeader, StoryCard, StoryText, Thumb, Time } from "@/components/ui";
-import { Comments, FontSize, LiveUpdates, ReadingProgress, ShareBar, ViewBeacon } from "@/components/ArticleIslands";
+import { Comments, FontSize, LiveUpdates, ReadingProgress, ShareBar } from "@/components/ArticleIslands";
+import { ArticleBeacon, AskBox, ListenButton, PhotocardButton, SaveButton } from "@/components/Reader";
 
 type Article = {
   id: number; slug: string; type: string; kicker: string; headline: string; subheadline: string; summary: string; body_html: string;
-  seo_title: string; seo_desc: string; social_title: string; byline: string; dateline: string; video_url: string;
+  seo_title: string; seo_desc: string; social_title: string; byline: string; dateline: string; video_url: string; audio_key: string; audio_title: string;
   is_sponsored: boolean; comments_enabled: boolean; report_type: string; transparency: Record<string, any>; reading_minutes: number;
   published_at: string; first_published_at: string; updated_at: string; section: SectionRef | null; featured_image: Img | null; gallery: Img[];
   tags: { id: number; slug: string; name: string; kind: string }[];
@@ -84,12 +85,13 @@ export default async function ArticlePage({ params }: Props) {
     },
   ];
   const tr = a.transparency || {};
+  const context: string[] = Array.isArray(tr.context) ? tr.context.filter((c: unknown) => typeof c === "string" && c.trim()) : [];
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {s.f_reading_progress && <ReadingProgress />}
-      <ViewBeacon id={a.id} />
+      <ArticleBeacon id={a.id} sectionId={a.section?.id} />
       <div className="wrap py-5 grid gap-10 lg:grid-cols-[minmax(0,800px)_300px] lg:justify-between">
         <article className="min-w-0">
           <nav className="text-[13px] text-ink3 mb-3" aria-label="ব্রেডক্রাম্ব">
@@ -126,6 +128,22 @@ export default async function ArticlePage({ params }: Props) {
             </figure>
           )}
 
+          {a.audio_key && (
+            <div className="border border-rule rounded-md p-4 my-5 bg-g50">
+              <div className="text-[13px] font-bold text-accent mb-2">🎧 {a.type === "podcast" ? "পডকাস্ট শুনুন" : "অডিও"}{a.audio_title ? `: ${a.audio_title}` : ""}</div>
+              <audio src={mediaUrl(a.audio_key)} controls preload="none" className="w-full" />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <SaveButton id={a.id} offline={!!s.f_offline} />
+            {s.ai_tts && a.type !== "podcast" && a.type !== "video" && <ListenButton id={a.id} />}
+            {s.f_photocard && (
+              <PhotocardButton headline={a.headline} image={a.featured_image ? imgUrl(a.featured_image, 1080, 608) : ""} logo={s.logo_key ? mediaUrl(s.logo_key) : "/logo.png"}
+                site={(s.site_url || "").replace(/^https?:\/\//, "")} date={bnDate(a.published_at)} brand={s.color_primary || "#0b4f27"} />
+            )}
+          </div>
+
           {s.f_transparency && (a.report_type || tr.sources) && (
             <aside className="border border-rule rounded-md p-4 my-5 text-[13px]" aria-label="এই প্রতিবেদন সম্পর্কে">
               <div className="font-bold text-accent mb-2">ⓘ এই প্রতিবেদন সম্পর্কে</div>
@@ -135,6 +153,13 @@ export default async function ArticlePage({ params }: Props) {
                 <div><dt className="text-ink3">প্রথম প্রকাশ</dt><dd className="font-semibold">{bnDate(a.first_published_at || a.published_at, true)}</dd></div>
                 <div><dt className="text-ink3">সংশোধন</dt><dd className="font-semibold">{d.corrections.length ? `${bnNum(d.corrections.length)}টি` : "নেই"}</dd></div>
               </dl>
+            </aside>
+          )}
+
+          {context.length > 0 && (
+            <aside className="border-l-4 border-accent bg-g50 rounded-r-md p-4 my-5" aria-label="প্রেক্ষাপট">
+              <div className="font-bold text-accent text-[15px] mb-2">প্রেক্ষাপট</div>
+              <ul className="list-disc pl-5 flex flex-col gap-1.5 text-[15px]">{context.map((c, i) => <li key={i}>{c}</li>)}</ul>
             </aside>
           )}
 
@@ -160,6 +185,8 @@ export default async function ArticlePage({ params }: Props) {
 
           {a.type === "live" && <LiveUpdates id={a.id} initial={live} />}
 
+          {s.ai_ask_article && a.type !== "video" && a.type !== "photo" && <AskBox id={a.id} />}
+
           {a.tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 mt-7">
               <span className="text-sm font-bold">বিষয়:</span>
@@ -175,7 +202,7 @@ export default async function ArticlePage({ params }: Props) {
                 <ul className="mt-2 flex flex-col gap-2">{d.corrections.map((c, i) => <li key={i}><b>{bnDate(c.created_at, true)}:</b> {c.note}</li>)}</ul>
               </details>
             ) : <>সংশোধনী ইতিহাস: এই প্রতিবেদনে কোনো সংশোধনী হয়নি।</>}
-            {s.email && <> ভুল চোখে পড়লে জানান: <a href={`mailto:${s.email}`} className="text-accent">{s.email}</a></>}
+            {s.email && <> ভুল চোখে পড়লে জানান: <a href={`mailto:${s.email}`} className="text-accent underline">{s.email}</a></>}
           </div>
 
           <div className="mt-5"><ShareBar title={a.headline} /></div>

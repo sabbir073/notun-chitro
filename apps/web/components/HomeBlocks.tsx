@@ -289,7 +289,7 @@ function Trio({ b, boot }: { b: Block; boot: Bootstrap }) {
       <div key="p" className="bg-brand text-white rounded-md p-5">
         <div className="text-[13px] font-bold mb-2 flex items-center gap-2"><IconMic width={15} height={15} />পডকাস্ট</div>
         <h3 className="h-serif text-xl font-semibold leading-[1.4]"><Link href={articleHref(pods[0])}>{pods[0].headline}</Link></h3>
-        <Link href={articleHref(pods[0])} className="flex items-center gap-4 my-4"><span className="w-11 h-11 rounded-full bg-breaking flex items-center justify-center"><IconPlay /></span><span className="flex-1 h-1 bg-white/25 rounded"><span className="block w-1/3 h-full bg-white rounded" /></span></Link>
+        <Link href={articleHref(pods[0])} className="flex items-center gap-4 my-4" aria-label={"শুনুন: " + pods[0].headline}><span className="w-11 h-11 rounded-full bg-breaking flex items-center justify-center"><IconPlay /></span><span className="flex-1 h-1 bg-white/25 rounded"><span className="block w-1/3 h-full bg-white rounded" /></span></Link>
         <ul>{pods.slice(1).map((a) => <li key={a.id} className="border-t border-white/15 py-3 text-[15px]"><Link href={articleHref(a)}>{a.headline}</Link></li>)}</ul>
       </div>
     ) : null,

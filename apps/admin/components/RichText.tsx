@@ -9,6 +9,9 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { bijoyToUnicode, looksLikeBijoy } from "@/lib/bijoy";
 import { MediaPicker } from "@/components/Media";
 import { srcPart } from "@/lib/api";
+import { avroOn, feed, type Word } from "@/lib/avro";
+import { parseAvro } from "@/lib/avro-lib";
+import { useRef } from "react";
 
 function Tool({ on, active, title, children }: { on: () => void; active?: boolean; title: string; children: React.ReactNode }) {
   return <button type="button" title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={on} className={`min-w-8 h-8 px-2 rounded text-sm font-bold ${active ? "bg-brand text-white" : "hover:bg-g50"}`}>{children}</button>;
@@ -17,6 +20,8 @@ function Tool({ on, active, title, children }: { on: () => void; active?: boolea
 /** Block editor for article body. Emits Tiptap JSON and HTML (the API sanitises the HTML again). */
 export function RichText({ html, onChange, readOnly }: { html: string; onChange: (html: string, json: any, words: number) => void; readOnly?: boolean }) {
   const [pick, setPick] = useState(false);
+  // Avro phonetic: the word being typed in the editor (see lib/avro.ts for plain fields).
+  const word = useRef<Word>({ latin: "", start: -1, len: 0 });
   const editor = useEditor({
     immediatelyRender: false,
     editable: !readOnly,
@@ -29,8 +34,32 @@ export function RichText({ html, onChange, readOnly }: { html: string; onChange:
     ],
     content: html || "",
     editorProps: {
+      attributes: { "aria-label": "খবরের মূল লেখা" },
       // Reporters often paste Bijoy (SutonnyMJ) text from Word; convert it on the way in.
       transformPastedText: (t) => (looksLikeBijoy(t) ? bijoyToUnicode(t) : t),
+      handleTextInput: (view, from, to, text) => {
+        const w = word.current;
+        if (!avroOn() || text.length !== 1 || /\s/.test(text)) { w.start = -1; return false; }
+        const same = w.start >= 0 && from === to && w.start + w.len === from;
+        if (!same) { w.latin = ""; w.start = from; w.len = 0; }
+        const out = feed(w, text);
+        view.dispatch(view.state.tr.insertText(out, w.start, same ? from : to));
+        w.len = out.length;
+        return true;
+      },
+      handleKeyDown: (view, ev) => {
+        const w = word.current;
+        if (ev.key === "Backspace" && avroOn() && w.start >= 0 && w.latin.length > 1 && view.state.selection.empty && view.state.selection.from === w.start + w.len) {
+          w.latin = w.latin.slice(0, -1);
+          const out = parseAvro(w.latin);
+          view.dispatch(view.state.tr.insertText(out, w.start, w.start + w.len));
+          w.len = out.length;
+          return true;
+        }
+        if (ev.key.length > 1 && ev.key !== "Shift") w.start = -1;
+        return false;
+      },
+      handleClick: () => { word.current.start = -1; return false; },
     },
     onUpdate: ({ editor }) => {
       const text = editor.getText();

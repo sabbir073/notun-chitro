@@ -12,6 +12,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
+	"github.com/sabbir073/notun-chitro/apps/api/internal/ai"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/api"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/auth"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/cache"
@@ -42,20 +43,23 @@ func main() {
 	must(err)
 
 	if cfg.SeedDemo {
-		err := db.SeedDemo(ctx, pool, func(ctx context.Context, data []byte) (string, error) {
-			info, err := store.Put(ctx, bytes.NewReader(data), 10<<20, "demo.jpg")
+		up := func(ctx context.Context, data []byte, filename string) (string, error) {
+			info, err := store.Put(ctx, bytes.NewReader(data), 10<<20, filename)
 			if err != nil {
 				return "", err
 			}
 			return info.Key, nil
-		})
-		if err != nil {
+		}
+		if err := db.SeedDemo(ctx, pool, up); err != nil {
 			slog.Error("demo seed failed", "err", err)
 		}
+		if err := db.SeedDemoExtras(ctx, pool, up); err != nil {
+			slog.Error("demo extras failed", "err", err)
+		}
 	}
-
+	st := settings.New(pool, rdb, box)
 	srv := &api.Server{
-		Cfg: cfg, DB: pool, Cache: cache.New(rdb), Settings: settings.New(pool, rdb, box),
+		Cfg: cfg, DB: pool, Cache: cache.New(rdb), Settings: st, AI: ai.New(pool, st),
 		Auth:  &auth.Service{DB: pool, CookieSecure: cfg.CookieSecure, CookieDomain: cfg.CookieDomain},
 		Media: store,
 	}

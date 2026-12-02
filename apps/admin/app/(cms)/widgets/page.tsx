@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { get, put, when } from "@/lib/api";
+import { get, post, put, when } from "@/lib/api";
 import { Badge, Btn, Loading, Modal, PageHead, Toggle, useAction, useLoad } from "@/components/ui";
 
 type Row = { label: string; value: string; live?: boolean; change?: string };
@@ -46,6 +46,10 @@ export default function Widgets() {
               <label className="text-[13px] font-semibold text-ink2 flex flex-col gap-1">ব্রিফের পয়েন্ট (প্রতি লাইনে একটি)
                 <textarea className="inp min-h-[160px]" value={(edit.data.items || []).join("\n")} onChange={(e) => set({ items: e.target.value.split("\n") })} />
               </label>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Btn kind="soft" small disabled={busy} onClick={async () => { const r = await run(() => post("/ai/brief"), "এআই খসড়া তৈরি হয়েছে। পড়ে ঠিক করে অনুমোদন দিন।"); if (r) set(r); }}>✦ এআই দিয়ে আজকের খসড়া তৈরি করুন</Btn>
+                <span className="text-xs text-ink3">গত ১৮ ঘণ্টার শীর্ষ খবর থেকে। অনুমোদন না দিলে সাইটে যায় না।</span>
+              </div>
               <div className="mt-3"><Toggle checked={!!edit.data.approved} onChange={(v) => set({ approved: v })} label="সম্পাদক অনুমোদিত (সাইটে দেখান)" /></div>
             </>
           ) : (

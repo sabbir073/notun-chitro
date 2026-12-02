@@ -1,13 +1,29 @@
 "use client";
 import { useMemo, useState } from "react";
 import { get, post, put } from "@/lib/api";
-import { Badge, Btn, Field, Loading, PageHead, Toggle, useAction, useLoad, useToast } from "@/components/ui";
+import { Badge, Btn, confirmAsk, Field, Loading, PageHead, Toggle, useAction, useLoad, useToast } from "@/components/ui";
 import { MediaInput } from "@/components/Media";
 
 type F = { key: string; label: string; type: string; help?: string; default?: any; options?: { value: string; label: string }[]; public: boolean };
 type G = { key: string; title: string; description: string; fields: F[] };
 // Groups that have a "test connection" button, and the API service name it calls.
-const TESTS: Record<string, { service: string; label: string }> = { ai: { service: "openai", label: "OpenAI সংযোগ পরীক্ষা" }, cloudflare: { service: "cloudflare", label: "Cloudflare সংযোগ পরীক্ষা" }, widgets: { service: "weather", label: "আবহাওয়া API পরীক্ষা" } };
+const TESTS: Record<string, { service: string; label: string }> = { ai: { service: "openai", label: "OpenAI সংযোগ পরীক্ষা" }, cloudflare: { service: "cloudflare", label: "Cloudflare সংযোগ পরীক্ষা" }, widgets: { service: "weather", label: "আবহাওয়া API পরীক্ষা" }, email: { service: "smtp", label: "নিজের ঠিকানায় পরীক্ষামূলক ইমেইল পাঠান" } };
+
+const usd = (n: number, digits = 2) => "$" + n.toFixed(digits);
+
+function AiUsage() {
+  const [u] = useLoad(() => get("/ai/usage"));
+  if (!u) return null;
+  const pct = u.cap_usd > 0 ? Math.min(100, (u.spent_usd / u.cap_usd) * 100) : 0;
+  return (
+    <div className="mt-6 pt-4 border-t border-rule">
+      <div className="font-bold mb-1">এ মাসের এআই খরচ</div>
+      <div className="text-sm text-ink2 mb-2">{usd(u.spent_usd)} / {usd(u.cap_usd)} {pct >= 100 && <Badge tone="red">সীমা শেষ, এআই বন্ধ</Badge>}</div>
+      <div className="h-2 bg-bg rounded overflow-hidden max-w-[420px]"><div className={pct >= 80 ? "h-full bg-danger" : "h-full bg-accent"} style={{ width: pct + "%" }} /></div>
+      {u.by_feature.length > 0 && <div className="text-xs text-ink3 mt-2">{u.by_feature.map((f: any) => f.feature + ": " + f.calls + " বার, " + usd(f.cost_usd, 3)).join(" · ")}</div>}
+    </div>
+  );
+}
 
 function SecretInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const saved = typeof value === "string" && value.startsWith("••••");
@@ -72,9 +88,22 @@ export default function Settings() {
                 case "media": input = <MediaInput value={v ? Number(v) : null} onChange={(id) => set(f.key, id ?? 0)} />; break;
                 default: input = <input className="inp" type={f.type === "url" ? "url" : "text"} value={v} onChange={(e) => set(f.key, e.target.value)} />;
               }
-              return <Field key={f.key} label={f.label} help={f.help} className={wide ? "md:col-span-2" : ""}>{input}</Field>;
+              // Keys, ids, addresses and numbers are always typed in Latin, even with Avro on.
+              const latin = f.type !== "textarea" && f.type !== "text" || /(_id|_key|_url|_code|_host|_user|_from|_model|_voice|client|price|_lat|_lon|email|phone|subject|adsense|gam_|_txt|robots)/.test(f.key);
+              return <div key={f.key} data-latin={latin ? "1" : undefined} className={wide ? "md:col-span-2" : ""}><Field label={f.label} help={f.help}>{input}</Field></div>;
             })}
           </div>
+          {g.key === "ai" && <AiUsage />}
+          {g.key === "push" && (
+            <div className="mt-6 pt-4 border-t border-rule flex flex-wrap items-center gap-3">
+              <Btn kind="soft" onClick={async () => {
+                if (d.values.vapid_public_key && !confirmAsk("নতুন কী তৈরি করলে আগের সব সাবস্ক্রাইবারকে আবার অনুমতি দিতে হবে। এগোবেন?")) return;
+                const r = await run(() => post("/push/keys"), "VAPID কী তৈরি ও সংরক্ষণ হয়েছে");
+                if (r) get<{ schema: G[]; values: Record<string, any> }>("/settings").then(setD);
+              }}>VAPID কী তৈরি করুন</Btn>
+              <span className="text-xs text-ink3">একবার তৈরি করলেই হবে। এরপর “ওয়েব পুশ চালু” করে সংরক্ষণ করুন।</span>
+            </div>
+          )}
           {test && (
             <div className="mt-6 pt-4 border-t border-rule flex flex-wrap items-center gap-3">
               <Btn kind="soft" onClick={async () => { if (dirty) return toast("err", "আগে সংরক্ষণ করুন, তারপর পরীক্ষা করুন"); setTestMsg(null); const r = await run(() => post(`/settings/test/${test.service}`)); if (r) setTestMsg(r); }}>{test.label}</Btn>

@@ -153,6 +153,7 @@ export function MyDistrict() {
   const [loc, setLoc] = useState<Loc | null>(null);
   const [div, setDiv] = useState(0), [dis, setDis] = useState(0), [upa, setUpa] = useState(0);
   const [items, setItems] = useState<Card[] | null>(null);
+  const [scope, setScope] = useState("");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -169,7 +170,7 @@ export function MyDistrict() {
   useEffect(() => {
     if (!dis) return;
     setItems(null);
-    fetch(`/api/v1/public/district-feed?district=${dis}&upazila=${upa}`).then((r) => r.json()).then(setItems).catch(() => setItems([]));
+    fetch(`/api/v1/public/district-feed?district=${dis}&upazila=${upa}`).then((r) => r.json()).then((d) => { setItems(d.items || []); setScope(d.scope || ""); }).catch(() => setItems([]));
   }, [dis, upa]);
 
   const save = () => { try { localStorage.setItem("my-district", JSON.stringify({ div, dis, upa })); } catch {} setSaved(true); };
@@ -195,12 +196,15 @@ export function MyDistrict() {
         </select>
         <button onClick={save} className="bg-brand text-white rounded px-4 py-2 text-sm font-semibold">{saved ? "✓ সংরক্ষিত" : "জেলা সংরক্ষণ করুন"}</button>
       </div>
+      {items && items.length > 0 && district && scope !== "district" && scope !== "upazila" && (
+        <p className="text-sm text-ink2 bg-g50 rounded px-3 py-2 mb-4">{district.name_bn} জেলার নতুন খবর এখনো নেই। {scope === "division" ? "একই বিভাগের" : "সারাদেশের"} খবর দেখানো হচ্ছে।</p>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-x-5 gap-y-6 min-h-[220px]">
         {items === null && [0, 1, 2, 3].map((i) => <div key={i} className="thumb" style={{ aspectRatio: "16/9" }} />)}
         {items?.length === 0 && <p className="col-span-full text-ink3 py-8 text-center">এই এলাকার কোনো খবর এখনো নেই।</p>}
         {items?.slice(0, 4).map((a) => (
           <article key={a.id} className="flex flex-col gap-2 min-w-0">
-            <Link href={href(a)}><span className="thumb" style={{ aspectRatio: "16/9" }}>{a.image && <img src={imgUrl(a.image, 400, 225)} alt="" loading="lazy" width={400} height={225} />}</span></Link>
+            <Link href={href(a)} aria-hidden tabIndex={-1}><span className="thumb" style={{ aspectRatio: "16/9" }}>{a.image && <img src={imgUrl(a.image, 400, 225)} alt="" loading="lazy" width={400} height={225} />}</span></Link>
             <h3 className="h-serif text-[17px] font-semibold leading-[1.45]"><Link href={href(a)} className="hl">{a.headline}</Link></h3>
             <time dateTime={a.published_at} data-rel className="text-[13px] text-ink3">{relTime(a.published_at)}</time>
           </article>

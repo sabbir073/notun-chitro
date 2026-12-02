@@ -56,8 +56,37 @@ When an editor publishes or changes a setting, the API writes an event to an out
 from NATS, bumps the Redis version, tells the site to revalidate the affected tags and (if Cloudflare is configured
 in Settings) purges the changed URLs. A change is normally visible within a few seconds.
 
-Pages are rendered on request (not baked into the image), so in production put a Cloudflare cache rule in front of
-HTML with a short edge TTL; the worker purges it on publish.
+Pages are rendered on request (not baked into the image) and are the same for every visitor; anything personal
+(login state, saved stories, "my district") loads in the browser afterwards. Every page is sent with
+`Cache-Control: public, s-maxage=60, stale-while-revalidate=600`, so in production add a Cloudflare cache rule
+("eligible for cache", respect origin TTL) for HTML. The worker purges changed URLs on publish.
+
+This matters for traffic: measured on a 4-core machine, one `web` container renders roughly 40 to 85 pages a second
+on its own, while the API answers about 4,000 requests a second. With the edge cache in front, the origin only
+renders each page about once a minute.
+
+## Readers, push, analytics and AI
+
+- **Reader accounts** (`/login`, `/account`): email and password, optional Google sign-in (client ID in
+  সেটিংস → সোশ্যাল লগইন), password reset by email (needs SMTP in সেটিংস → ইমেইল). Saved stories (`/saved`) also work
+  offline; `/for-you` ranks stories by chosen topics, district and reading history.
+- **Web push**: create VAPID keys and switch it on in সেটিংস → ওয়েব পুশ. Send from CMS → পুশ নোটিফিকেশন, or tick
+  "send push" when publishing a story or a breaking item.
+- **Analytics** (CMS → অ্যানালিটিক্স): first-party page views, sources, devices, top stories and reporter statistics.
+  No personal data is stored. GA4 can be added beside it in settings.
+- **AI** (সেটিংস → এআই): works with an OpenAI key (or any compatible API address). Editor helpers (headlines,
+  summary, SEO, tags, proofreading, context box), daily brief draft, "ask this story", listen (text to speech, made
+  once per story) and comment spam scoring. Each can be switched off, and a monthly spend cap stops all of them.
+- **Avro phonetic typing** in the whole CMS: the "A English / অ অভ্র" button in the header, or Ctrl+M.
+
+## Security notes
+
+- Staff login: per-account lockout, per-address rate limit and optional 2FA. Reader login and sign-up are rate limited.
+- Every state-changing request needs the `X-Requested-With` header (CSRF) and a same-site cookie.
+- Secret settings are encrypted at rest and only shown masked. Push subscriptions are accepted only for the
+  browser vendors' push services.
+- The API trusts `CF-Connecting-IP` / `X-Forwarded-For` for rate limits, so on a server only Cloudflare (or your
+  reverse proxy) should be able to reach the origin.
 
 ## Development without Docker for the apps
 

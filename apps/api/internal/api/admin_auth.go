@@ -33,6 +33,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
+	// Per-address limit on top of the per-account lockout, so one machine cannot walk through many accounts or 2FA codes.
+	if err := s.rateLimit(ctx, "stafflogin:"+auth.ClientIP(r), 20, 15*time.Minute); err != nil {
+		return err
+	}
 	var id int64
 	var hash string
 	var active bool

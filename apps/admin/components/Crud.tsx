@@ -43,7 +43,9 @@ export function FormFields({ fields, value, set, ctx }: { fields: FieldDef[]; va
           case "color": input = <div className="flex gap-2"><input type="color" value={v || "#078a3b"} onChange={(e) => on(e.target.value)} className="h-[38px] w-12 rounded border border-rule" /><input className="inp" value={v ?? ""} onChange={(e) => on(e.target.value)} /></div>; break;
           default: input = <input className="inp" value={v ?? ""} onChange={(e) => on(e.target.value)} />;
         }
-        return <Field key={f.key} label={f.label} help={f.help} className={wide ? "sm:col-span-2" : ""}>{input}</Field>;
+        // Addresses, codes and e-mail are always typed in Latin, even with Avro on.
+        const latin = ["html", "number", "password", "datetime", "color"].includes(f.type || "") || /slug|email|url|html/.test(f.key);
+        return <div key={f.key} data-latin={latin ? "1" : undefined} className={wide ? "sm:col-span-2" : ""}><Field label={f.label} help={f.help}>{input}</Field></div>;
       })}
     </div>
   );

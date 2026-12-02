@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go"
 	"github.com/redis/go-redis/v9"
@@ -22,6 +23,7 @@ import (
 	"github.com/sabbir073/notun-chitro/apps/api/internal/cache"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/config"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/events"
+	"github.com/sabbir073/notun-chitro/apps/api/internal/push"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/settings"
 )
 
@@ -43,6 +45,7 @@ func (w *Worker) Run(ctx context.Context) error {
 	go w.every(ctx, time.Hour, "prayer", w.refreshPrayer)
 	go w.every(ctx, 3*time.Hour, "currency", w.refreshCurrency)
 	go w.every(ctx, time.Hour, "cleanup", w.cleanup)
+	go w.every(ctx, 10*time.Second, "events", w.flushEvents)
 
 	sub, err := w.JS.PullSubscribe("content.>", "cache-purger", nats.BindStream(events.Stream), nats.AckWait(60*time.Second), nats.MaxDeliver(8))
 	if err != nil {
@@ -100,16 +103,23 @@ func (w *Worker) every(ctx context.Context, d time.Duration, name string, fn fun
 
 // handle clears every cache layer that may hold content touched by ev.
 func (w *Worker) handle(ctx context.Context, ev events.Event) error {
+	if ev.Type == "push.send" {
+		w.Settings.Refresh()
+		w.sendPush(ctx, ev, "")
+		return nil
+	}
 	// Layer 3: Redis versioned keys.
 	w.Cache.Bump(ctx)
 
 	tags := append([]string{"content"}, ev.Tags...)
 	paths := append([]string{}, ev.Paths...)
+	articlePath := ""
 	if ev.ArticleID > 0 {
 		tags = append(tags, "article:"+strconv.FormatInt(ev.ArticleID, 10))
 		var sec, slug string
 		if w.DB.QueryRow(ctx, `SELECT coalesce(s.slug,''), a.slug FROM articles a LEFT JOIN sections s ON s.id=a.primary_section_id WHERE a.id=$1`, ev.ArticleID).Scan(&sec, &slug) == nil {
-			paths = append(paths, fmt.Sprintf("/%s/%d/%s", sec, ev.ArticleID, slug), "/"+sec, "/", "/latest")
+			articlePath = fmt.Sprintf("/%s/%d/%s", sec, ev.ArticleID, slug)
+			paths = append(paths, articlePath, "/"+sec, "/", "/latest")
 		}
 	}
 	// Layer 2: Next.js data cache.
@@ -131,9 +141,7 @@ func (w *Worker) handle(ctx context.Context, ev events.Event) error {
 			slog.Warn("cloudflare purge failed", "err", err)
 		}
 	}
-	if ev.Breaking {
-		slog.Info("breaking event", "article", ev.ArticleID) // web push is delivered in Milestone 2
-	}
+	w.sendPush(ctx, ev, articlePath)
 	slog.Info("caches cleared", "type", ev.Type, "article", ev.ArticleID, "paths", len(paths))
 	return nil
 }
@@ -214,6 +222,9 @@ func (w *Worker) flushViews(ctx context.Context) error {
 
 func (w *Worker) cleanup(ctx context.Context) error {
 	w.DB.Exec(ctx, `DELETE FROM staff_sessions WHERE expires_at < now()`)
+	w.DB.Exec(ctx, `DELETE FROM reader_sessions WHERE expires_at < now()`)
+	w.DB.Exec(ctx, `DELETE FROM page_events WHERE at < now() - interval '90 days'`)
+	w.DB.Exec(ctx, `DELETE FROM reader_history WHERE read_at < now() - interval '90 days'`)
 	w.DB.Exec(ctx, `DELETE FROM outbox_events WHERE sent_at < now() - interval '7 days'`)
 	w.DB.Exec(ctx, `UPDATE breaking_news SET is_active=false WHERE is_active AND expires_at < now()`)
 	w.DB.Exec(ctx, `UPDATE articles SET locked_by=NULL, locked_at=NULL WHERE locked_at < now() - interval '2 hours'`)
@@ -243,4 +254,50 @@ func (w *Worker) saveWidget(ctx context.Context, key, source string, data any) {
 		ON CONFLICT (key) DO UPDATE SET data=EXCLUDED.data, source=EXCLUDED.source, fetched_at=now()
 		WHERE widget_data.source <> 'manual' OR widget_data.fetched_at < now() - interval '6 hours'`, key, b, source)
 	w.Cache.Bump(ctx)
+}
+
+// sendPush delivers the notification attached to an event, after caches are clear.
+func (w *Worker) sendPush(ctx context.Context, ev events.Event, articlePath string) {
+	if ev.Push == nil {
+		return
+	}
+	msg := push.Message{Title: ev.Push.Title, Body: ev.Push.Body, URL: ev.Push.URL, By: ev.Push.By, Tag: ev.Type}
+	if msg.URL == "" {
+		msg.URL = articlePath
+	}
+	if msg.URL == "" {
+		msg.URL = "/"
+	}
+	if _, _, err := push.Send(ctx, w.DB, w.Settings, msg); err != nil {
+		slog.Info("web push skipped", "reason", err.Error())
+	}
+}
+
+// flushEvents moves first-party analytics events from Redis into Postgres in batches.
+func (w *Worker) flushEvents(ctx context.Context) error {
+	for round := 0; round < 20; round++ {
+		vals, err := w.RDB.LPopCount(ctx, "events:q", 500).Result()
+		if err != nil || len(vals) == 0 {
+			return nil
+		}
+		rows := [][]any{}
+		for _, v := range vals {
+			var e struct {
+				T, P, S, D, H, O string
+				A, At            int64
+			}
+			if json.Unmarshal([]byte(v), &e) != nil {
+				continue
+			}
+			var aid *int64
+			if e.A > 0 {
+				aid = &e.A
+			}
+			rows = append(rows, []any{time.Unix(e.At, 0), e.T, aid, e.P, e.H, e.O, e.D, e.S})
+		}
+		if _, err := w.DB.CopyFrom(ctx, pgx.Identifier{"page_events"}, []string{"at", "type", "article_id", "path", "referrer", "source", "device", "session"}, pgx.CopyFromRows(rows)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

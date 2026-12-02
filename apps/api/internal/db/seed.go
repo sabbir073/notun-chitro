@@ -73,7 +73,7 @@ func SeedEssentials(ctx context.Context, db *pgxpool.Pool, adminEmail, adminPass
 			{"sports", "খেলা"}, {"entertainment", "বিনোদন"}, {"opinion", "মতামত"}, {"video", "ভিডিও"},
 			{"law-courts", "আইন-আদালত"}, {"crime", "অপরাধ"}, {"probash", "প্রবাস"}, {"education", "শিক্ষা"}, {"health", "স্বাস্থ্য"},
 			{"lifestyle", "লাইফস্টাইল"}, {"technology", "প্রযুক্তি"}, {"religion", "ধর্ম"}, {"jobs", "চাকরি"}, {"literature", "সাহিত্য"},
-			{"agriculture", "কৃষি"}, {"women", "নারী"}, {"feature", "ফিচার"}, {"photo", "ফটো গ্যালারি"}, {"kids", "শিশু-কিশোর"}, {"media", "গণমাধ্যম"},
+			{"agriculture", "কৃষি"}, {"women", "নারী"}, {"feature", "ফিচার"}, {"photo", "ফটো গ্যালারি"}, {"kids", "শিশু-কিশোর"}, {"gonomadhyam", "গণমাধ্যম"},
 			{"podcast", "পডকাস্ট"},
 		}
 		for i, s := range secs {
@@ -116,7 +116,7 @@ func SeedEssentials(ctx context.Context, db *pgxpool.Pool, adminEmail, adminPass
 			{"সমাজ ও আইন", []string{"law-courts", "crime", "probash", "women"}},
 			{"জীবনযাপন", []string{"education", "health", "lifestyle", "religion"}},
 			{"জ্ঞান ও কর্ম", []string{"technology", "jobs", "literature", "agriculture"}},
-			{"বিশেষ আয়োজন", []string{"feature", "photo", "kids", "media"}},
+			{"বিশেষ আয়োজন", []string{"feature", "photo", "kids", "gonomadhyam"}},
 		}
 		for gi, g := range groups {
 			pid := item("more", nil, gi, g.title, "", "", "", false)
@@ -124,7 +124,7 @@ func SeedEssentials(ctx context.Context, db *pgxpool.Pool, adminEmail, adminPass
 				item("more", &pid, ii, "", "", s, "", false)
 			}
 		}
-		item("top", nil, 0, "লাইভ টিভি", "/live", "", "dot", true)
+		item("top", nil, 0, "লাইভ টিভি", "/live-tv", "", "dot", true)
 		item("top", nil, 1, "ভিডিও", "/video", "", "", false)
 		item("top", nil, 2, "পডকাস্ট", "/podcast", "", "", false)
 		item("top", nil, 3, "আর্কাইভ", "/archive", "", "", false)

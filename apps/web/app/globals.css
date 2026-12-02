@@ -18,7 +18,7 @@
   --breaking: #e01f26;
   --ink: #15181e;
   --ink-2: #4a5262;
-  --ink-3: #7a8291;
+  --ink-3: #646c7a;
   --paper: #f6f7f9;
   --surface: #ffffff;
   --rule: #e2e6ec;
@@ -26,6 +26,9 @@
   --green-100: #cdebd8;
   --red-50: #fdebec;
   --article-size: 18px;
+  /* Brand colours used as small text are darkened a little so they pass WCAG AA (4.5:1) on white and tinted panels. They follow the CMS colour settings. */
+  --accent-ink: color-mix(in srgb, var(--accent) 90%, #000);
+  --breaking-ink: color-mix(in srgb, var(--breaking) 90%, #000);
 }
 [data-theme="dark"] {
   --ink: #eef1f4;
@@ -38,6 +41,8 @@
   --green-100: #1f3a2b;
   --red-50: #3a1719;
   --accent: #2fb866;
+  --accent-ink: var(--accent);
+  --breaking-ink: color-mix(in srgb, var(--breaking) 65%, #fff);
 }
 
 @theme inline {
@@ -101,3 +106,7 @@ img { max-width: 100%; height: auto; }
 [data-low="1"] .lowdata-hide { display: none !important; }
 
 .prose-bn iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 6px; }
+
+/* Text in brand colours (see --accent-ink above). Backgrounds keep the exact brand colour. */
+.text-accent { color: var(--accent-ink); }
+.text-breaking { color: var(--breaking-ink); }

@@ -76,6 +76,9 @@ func (s *Server) saveSection(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Err(400, "বিভাগের নাম দিন")
 	}
 	in.Slug = bangla.Slugify(trimOr(in.Slug, in.Name))
+	if reservedSlugs[in.Slug] {
+		return httpx.Err(400, "এই স্লাগটি সাইটের নিজস্ব পাতার জন্য সংরক্ষিত, অন্য স্লাগ দিন")
+	}
 	id := httpx.ParamInt(r, "id")
 	if id > 0 && in.ParentID != nil && int64(*in.ParentID) == id {
 		return httpx.Err(400, "বিভাগ নিজের উপ-বিভাগ হতে পারে না")
@@ -420,8 +423,10 @@ func (s *Server) savePage(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) deletePage(w http.ResponseWriter, r *http.Request) error {
-	s.DB.Exec(r.Context(), `DELETE FROM pages WHERE id=$1`, httpx.ParamInt(r, "id"))
+	var slug string
+	s.DB.QueryRow(r.Context(), `DELETE FROM pages WHERE id=$1 RETURNING slug`, httpx.ParamInt(r, "id")).Scan(&slug)
 	s.Cache.Bump(r.Context())
+	events.EmitPool(r.Context(), s.DB, events.Event{Type: "page.changed", Paths: []string{"/page/" + slug}})
 	httpx.OK(w, map[string]bool{"ok": true})
 	return nil
 }
@@ -505,3 +510,12 @@ func (s *Server) adminLocations(w http.ResponseWriter, r *http.Request) error {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// reservedSlugs are top-level paths of the public site that a section may not take.
+var reservedSlugs = func() map[string]bool {
+	m := map[string]bool{}
+	for _, s := range strings.Fields("media img api _next latest popular live live-tv shorts topic district division my-district search page archive converter prayer-times brief login account saved for-you offline sitemap sitemap.xml news-sitemap.xml rss.xml robots.txt ads.txt manifest.webmanifest sw.js favicon.ico icons author photocard") {
+		m[s] = true
+	}
+	return m
+}()

@@ -29,8 +29,8 @@ function List() {
       </div>
       <div className="flex flex-wrap gap-2 mb-4 items-center">
         <input className="inp !w-[260px]" placeholder="শিরোনাম খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="inp !w-[170px]" value={section} onChange={(e) => { setSection(e.target.value); setPage(1); }}><option value="">সব বিভাগ</option>{look?.sections.map((s: any) => <option key={s.id} value={s.id}>{s.parent_id ? "↳ " : ""}{s.name}</option>)}</select>
-        <select className="inp !w-[140px]" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}><option value="">সব ধরন</option>{look?.article_types.map((t: any) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
+        <select aria-label="বিভাগ" className="inp !w-[170px]" value={section} onChange={(e) => { setSection(e.target.value); setPage(1); }}><option value="">সব বিভাগ</option>{look?.sections.map((s: any) => <option key={s.id} value={s.id}>{s.parent_id ? "↳ " : ""}{s.name}</option>)}</select>
+        <select aria-label="ধরন" className="inp !w-[140px]" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}><option value="">সব ধরন</option>{look?.article_types.map((t: any) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
         <label className="text-sm flex items-center gap-1.5"><input type="checkbox" checked={mine} onChange={(e) => { setMine(e.target.checked); setPage(1); }} />শুধু আমার</label>
       </div>
       {!d ? <Loading /> : (

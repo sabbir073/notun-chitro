@@ -14,6 +14,7 @@ export default function Breaking() {
         { key: "expires_at", label: "মেয়াদ শেষ (ঐচ্ছিক)", type: "datetime" },
         { key: "show_ticker", label: "টিকারে দেখান", type: "bool" },
         { key: "show_banner", label: "লাল ব্যানারে দেখান", type: "bool" },
+        { key: "send_push", label: "পুশ নোটিফিকেশনও পাঠান", type: "bool", show: (r) => !r.id },
         { key: "is_active", label: "সক্রিয়", type: "bool", show: (r) => !!r.id },
       ]}
       cols={[

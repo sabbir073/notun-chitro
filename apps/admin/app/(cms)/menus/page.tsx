@@ -25,12 +25,12 @@ function Row({ it, sections, onChange, onRemove, onMove, depth, canUp, canDown }
           <button disabled={!canUp} onClick={() => onMove(-1)} aria-label="ওপরে" className="hover:text-ink">▲</button>
           <button disabled={!canDown} onClick={() => onMove(1)} aria-label="নিচে" className="hover:text-ink">▼</button>
         </span>
-        <input className="inp !w-[180px]" placeholder="লেখা" value={it.label} onChange={(e) => set({ label: e.target.value })} />
-        <select className="inp !w-[170px]" value={it.section_id ?? ""} onChange={(e) => { const id = e.target.value ? Number(e.target.value) : null; const s = sections.find((x) => x.id === id); set({ section_id: id, url: s ? `/${s.slug}` : it.url, label: it.label || s?.name || "" }); }}>
+        <input className="inp !w-[180px]" placeholder="লেখা" aria-label="লেখা" value={it.label} onChange={(e) => set({ label: e.target.value })} />
+        <select aria-label="বিভাগ বা কাস্টম লিংক" className="inp !w-[170px]" value={it.section_id ?? ""} onChange={(e) => { const id = e.target.value ? Number(e.target.value) : null; const s = sections.find((x) => x.id === id); set({ section_id: id, url: s ? `/${s.slug}` : it.url, label: it.label || s?.name || "" }); }}>
           <option value="">কাস্টম লিংক</option>
           {sections.map((s) => <option key={s.id} value={s.id}>{s.parent_id ? "↳ " : ""}{s.name}</option>)}
         </select>
-        <input className="inp !w-[190px] font-mono text-[13px]" placeholder="/latest বা https://…" value={it.url} disabled={!!it.section_id} onChange={(e) => set({ url: e.target.value })} />
+        <input className="inp !w-[190px] font-mono text-[13px]" placeholder="/latest বা https://…" aria-label="লিংক" value={it.url} disabled={!!it.section_id} onChange={(e) => set({ url: e.target.value })} />
         <button className="text-sm font-semibold text-accent" onClick={() => setOpen(!open)}>{open ? "কম" : "আরও"}</button>
         {depth === 0 && <Btn kind="ghost" small onClick={() => set({ children: [...kids, blank()] })}>+ উপ-আইটেম</Btn>}
         <button className="text-danger text-xl px-1 ml-auto" onClick={onRemove} aria-label="সরান">×</button>

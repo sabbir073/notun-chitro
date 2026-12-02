@@ -83,7 +83,7 @@ export function Field({ label, help, children, className = "" }: { label: string
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className={`w-11 h-6 rounded-full relative transition-colors ${checked ? "bg-accent" : "bg-[#c5cfc9]"}`}>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label || "চালু / বন্ধ"} onClick={() => onChange(!checked)} className={`w-11 h-6 rounded-full relative transition-colors ${checked ? "bg-accent" : "bg-[#c5cfc9]"}`}>
         <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
       </button>
       {label && <span className="text-sm font-semibold">{label}</span>}

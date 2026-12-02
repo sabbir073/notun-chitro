@@ -3,8 +3,9 @@ import { LowDataToggle } from "@/components/ArticleIslands";
 import type { Bootstrap, MenuItem } from "@/lib/types";
 import { dateLine } from "@/lib/bn";
 import { mediaUrl } from "@/lib/img";
-import { IconChevron, IconPin, IconUser } from "./Icons";
+import { IconChevron, IconPin } from "./Icons";
 import { MobileMenu, SearchButton, ThemeToggle } from "./Islands";
+import { AccountButton } from "./Reader";
 
 function Logo({ b, className = "", footer = false }: { b: Bootstrap; className?: string; footer?: boolean }) {
   const s = b.settings;
@@ -60,7 +61,7 @@ export function Header({ b }: { b: Bootstrap }) {
             <Link href="/my-district" className="flex items-center gap-1.5 border border-brand text-brand dark:text-accent dark:border-accent rounded-full px-4 py-2 text-sm font-semibold"><IconPin width={16} height={16} />আমার জেলা</Link>
           )}
           {s.reader_login_enabled && (
-            <Link href="/login" className="flex items-center gap-1.5 bg-brand text-white rounded-full px-4 py-2 text-sm font-semibold"><IconUser width={16} height={16} />লগইন</Link>
+            <AccountButton className="flex items-center gap-1.5 bg-brand text-white rounded-full px-4 py-2 text-sm font-semibold" />
           )}
         </div>
       </div>
@@ -69,7 +70,10 @@ export function Header({ b }: { b: Bootstrap }) {
       <div className="md:hidden wrap flex items-center justify-between py-2">
         <MobileMenu main={main} more={more} top={top} />
         <Link href="/" aria-label={`${s.site_name} প্রথম পাতা`}><Logo b={b} className="w-[170px]" /></Link>
-        <Link href="/search" aria-label="খুঁজুন" className="p-2 text-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></Link>
+        <div className="flex items-center">
+          {s.reader_login_enabled && <AccountButton compact className="p-2 text-ink" />}
+          <Link href="/search" aria-label="খুঁজুন" className="p-2 text-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></Link>
+        </div>
       </div>
 
       {/* Main nav (sticky) */}

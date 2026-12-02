@@ -63,7 +63,7 @@ type Info struct {
 
 var allowed = map[string]string{
 	"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif",
-	"audio/mpeg": ".mp3", "audio/mp4": ".m4a", "video/mp4": ".mp4", "application/pdf": ".pdf",
+	"audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/wave": ".wav", "audio/ogg": ".ogg", "application/ogg": ".ogg", "video/mp4": ".mp4", "application/pdf": ".pdf",
 }
 
 func (s *Store) Put(ctx context.Context, r io.Reader, maxBytes int64, filename string) (*Info, error) {
@@ -86,6 +86,9 @@ func (s *Store) Put(ctx context.Context, r io.Reader, maxBytes int64, filename s
 		return nil, fmt.Errorf("এই ধরনের ফাইল অনুমোদিত নয় (%s)", mime)
 	}
 	info := &Info{Mime: mime, Size: int64(len(data)), Kind: strings.Split(mime, "/")[0]}
+	if mime == "application/ogg" {
+		info.Kind = "audio"
+	}
 	if info.Kind == "application" {
 		info.Kind = "file"
 	}

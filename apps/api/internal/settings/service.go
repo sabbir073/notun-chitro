@@ -103,6 +103,15 @@ func (s *Service) ensure(ctx context.Context) map[string]any {
 	return s.values
 }
 
+// Refresh drops the short-lived local copy so the next read sees a change
+// another process (the CMS) has just saved.
+func (s *Service) Refresh() {
+	s.mu.Lock()
+	s.loadedAt = time.Time{}
+	s.ver = -1
+	s.mu.Unlock()
+}
+
 // All returns every setting with secrets decrypted (internal use only).
 func (s *Service) All(ctx context.Context) map[string]any { return s.ensure(ctx) }
 

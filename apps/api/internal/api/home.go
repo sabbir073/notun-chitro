@@ -364,9 +364,9 @@ func (s *Server) listBreaking(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) breakingChanged(ctx context.Context, push bool, id int64) {
+func (s *Server) breakingChanged(ctx context.Context, push *events.PushMsg) {
 	s.Cache.Bump(ctx)
-	events.EmitPool(ctx, s.DB, events.Event{Type: "breaking.changed", Tags: []string{"layout", "home"}, Breaking: push, ArticleID: id})
+	events.EmitPool(ctx, s.DB, events.Event{Type: "breaking.changed", Tags: []string{"layout", "home"}, Push: push})
 }
 
 func (s *Server) createBreaking(w http.ResponseWriter, r *http.Request) error {
@@ -387,7 +387,11 @@ func (s *Server) createBreaking(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.audit(r.Context(), r, "breaking.create", "breaking", in.ID, in)
-	s.breakingChanged(r.Context(), in.SendPush, in.ID)
+	var pm *events.PushMsg
+	if in.SendPush {
+		pm = &events.PushMsg{Title: s.Settings.String(r.Context(), "site_name") + ": ব্রেকিং", Body: strings.TrimSpace(in.Text), URL: trimOr(in.URL, "/"), By: u.ID}
+	}
+	s.breakingChanged(r.Context(), pm)
 	httpx.JSON(w, 201, in)
 	return nil
 }
@@ -403,14 +407,14 @@ func (s *Server) updateBreaking(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	s.breakingChanged(r.Context(), false, id)
+	s.breakingChanged(r.Context(), nil)
 	httpx.OK(w, map[string]bool{"ok": true})
 	return nil
 }
 
 func (s *Server) deleteBreaking(w http.ResponseWriter, r *http.Request) error {
 	s.DB.Exec(r.Context(), `DELETE FROM breaking_news WHERE id=$1`, httpx.ParamInt(r, "id"))
-	s.breakingChanged(r.Context(), false, 0)
+	s.breakingChanged(r.Context(), nil)
 	httpx.OK(w, map[string]bool{"ok": true})
 	return nil
 }

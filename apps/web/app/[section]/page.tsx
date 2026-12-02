@@ -52,7 +52,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
           <div className="flex flex-col">
             {list.map((a) => (
               <article key={a.id} className="grid grid-cols-[120px_1fr] md:grid-cols-[240px_1fr] gap-4 md:gap-5 py-4 border-b border-rule">
-                <Link href={articleHref(a)}><span className="thumb" style={{ aspectRatio: "16/10" }}>{a.image && <img src={imgUrl(a.image, 480, 300)} alt="" loading="lazy" width={480} height={300} />}</span></Link>
+                <Link href={articleHref(a)} aria-hidden tabIndex={-1}><span className="thumb" style={{ aspectRatio: "16/10" }}>{a.image && <img src={imgUrl(a.image, 480, 300)} alt="" loading="lazy" width={480} height={300} />}</span></Link>
                 <div className="min-w-0">
                   <h2 className="h-serif font-semibold text-[17px] md:text-[21px] leading-[1.4]"><Link href={articleHref(a)} className="hl">{a.headline}</Link></h2>
                   {a.summary && <p className="hidden md:block text-ink2 text-[15px] mt-1.5 clamp-2">{a.summary}</p>}

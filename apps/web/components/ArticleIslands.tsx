@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { bnNum, relTime } from "@/lib/bn";
+import { track, useReader } from "@/lib/reader";
 
 /** Counts a view after the cached page is shown (never blocks rendering). */
 export function ViewBeacon({ id }: { id: number }) {
@@ -58,12 +59,12 @@ export function ShareBar({ title, compact = false }: { title: string; compact?: 
     ["লিংকডইন", `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
     ["ইমেইল", `mailto:?subject=${enc(title)}&body=${enc(url)}`],
   ];
-  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
+  const copy = async () => { try { await navigator.clipboard.writeText(url); track("share", { p: "লিংক কপি" }); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
   const cls = "border border-rule rounded-full px-3 py-1.5 text-[13px] font-semibold hover:bg-paper whitespace-nowrap";
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!compact && <span className="text-sm font-bold mr-1">শেয়ার করুন</span>}
-      {(compact ? items.slice(0, 3) : items).map(([n, h]) => <a key={n} href={h} target="_blank" rel="noopener nofollow" className={cls}>{n}</a>)}
+      {(compact ? items.slice(0, 3) : items).map(([n, h]) => <a key={n} href={h} target="_blank" rel="noopener nofollow" className={cls} onClick={() => track("share", { p: n })}>{n}</a>)}
       <button onClick={copy} className={cls}>{copied ? "✓ কপি হয়েছে" : "লিংক কপি"}</button>
     </div>
   );
@@ -74,6 +75,8 @@ type Comment = { id: number; name: string; body: string; created_at: string };
 export function Comments({ id, enabled, count, mode }: { id: number; enabled: boolean; count: number; mode: string }) {
   const [list, setList] = useState<Comment[] | null>(null);
   const [name, setName] = useState(""), [body, setBody] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  const { reader } = useReader();
+  useEffect(() => { if (reader) setName(reader.name); }, [reader]);
   useEffect(() => {
     fetch(`/api/v1/public/articles/${id}/comments`).then((r) => r.json()).then(setList).catch(() => setList([]));
     try { setName(localStorage.getItem("comment-name") || ""); } catch {}
@@ -82,7 +85,7 @@ export function Comments({ id, enabled, count, mode }: { id: number; enabled: bo
     e.preventDefault();
     setBusy(true); setMsg("");
     const website = (e.currentTarget.elements.namedItem("website") as HTMLInputElement)?.value || "";
-    const r = await fetch(`/api/v1/public/articles/${id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, body, website }) });
+    const r = await fetch(`/api/v1/public/articles/${id}/comments`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, body, website }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) { setMsg(d.error || "মন্তব্য পাঠানো যায়নি"); return; }
@@ -98,7 +101,7 @@ export function Comments({ id, enabled, count, mode }: { id: number; enabled: bo
       </div>
       {enabled ? (
         <form onSubmit={submit} className="border border-rule rounded-md p-4 flex flex-col gap-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="আপনার নাম" className="border border-rule rounded px-3 py-2 bg-surface" aria-label="আপনার নাম" />
+          <input value={name} onChange={(e) => setName(e.target.value)} readOnly={!!reader} required maxLength={60} placeholder="আপনার নাম" className="border border-rule rounded px-3 py-2 bg-surface read-only:bg-paper" aria-label="আপনার নাম" />
           <textarea value={body} onChange={(e) => setBody(e.target.value)} required minLength={2} maxLength={2000} rows={3} placeholder="আপনার মন্তব্য লিখুন…" className="border border-rule rounded px-3 py-2 bg-surface" aria-label="মন্তব্য" />
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           <div className="flex items-center gap-3 flex-wrap">

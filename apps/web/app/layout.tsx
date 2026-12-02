@@ -4,7 +4,9 @@ import "./globals.css";
 import { getBootstrap } from "@/lib/api";
 import { Footer, Header } from "@/components/Chrome";
 import { CookieBanner, TabBar, TimeUpdater } from "@/components/Islands";
+import { AppShell, PageBeacon } from "@/components/Reader";
 import { mediaUrl } from "@/lib/img";
+import { AdSlot } from "@/components/AdSlot";
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
@@ -46,11 +48,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">মূল লেখায় যান</a>
         <Header b={b} />
+        <AdSlot slot="header_leaderboard" ads={b.ads} enabled={!!s.ads_enabled} hideEmpty className="mt-3 px-3" />
         <main id="main">{children}</main>
         <Footer b={b} />
+        {s.ads_enabled && (b.ads.mobile_sticky || []).some((a) => a.device !== "desktop") && (
+          <div className="md:hidden fixed inset-x-0 z-30 bg-surface border-t border-rule py-1" style={{ bottom: "calc(52px + env(safe-area-inset-bottom))" }}>
+            <AdSlot slot="mobile_sticky" ads={b.ads} enabled hideEmpty />
+          </div>
+        )}
         <TabBar items={b.menus.mobile_tabs || []} />
         <TimeUpdater />
         {s.cookie_banner && <CookieBanner text={s.cookie_text} />}
+        <AppShell offline={!!s.f_offline} push={!!s.push_enabled} vapidKey={s.vapid_public_key || ""} />
+        {s.first_party_stats && <PageBeacon />}
         {s.ga4_measurement_id && (
           <>
             <script async src={`https://www.googletagmanager.com/gtag/js?id=${s.ga4_measurement_id}`} />

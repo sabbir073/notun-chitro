@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { bnInt, del, fromLocal, get, post, put, thumb, toLocal, when } from "@/lib/api";
 import { Badge, Btn, confirmAsk, Field, Loading, Modal, Toggle, useAction, useLoad, useToast } from "@/components/ui";
 import { RichText } from "@/components/RichText";
+import { AiPanel } from "@/components/AiPanel";
 import { MediaInput, MediaPicker, type MediaItem } from "@/components/Media";
 import { useMe } from "@/components/Shell";
 import { STATUS } from "@/lib/status";
@@ -168,10 +169,23 @@ export default function ArticleEditor() {
             <Field label="ডেটলাইন"><input className="inp" placeholder="ঢাকা" value={a.dateline} onChange={(e) => set({ dateline: e.target.value })} /></Field>
             <div className="flex flex-col gap-2 pt-1">
               {can("article.publish.breaking") && <Toggle checked={a.is_breaking} onChange={(v) => set({ is_breaking: v })} label="ব্রেকিং খবর" />}
+              {can("article.publish.breaking") && !a.first_published_at && <Toggle checked={a.send_push} onChange={(v) => set({ send_push: v })} label="প্রকাশের সময় পুশ নোটিফিকেশন পাঠান" />}
               <Toggle checked={a.comments_enabled} onChange={(v) => set({ comments_enabled: v })} label="মন্তব্য চালু" />
               <Toggle checked={a.is_sponsored} onChange={(v) => set({ is_sponsored: v })} label="স্পনসর্ড কনটেন্ট" />
             </div>
           </Box>
+          {look.ai_helpers && !ro && (
+            <Box title="✦ এআই সহকারী" open={false}>
+              <AiPanel headline={hl} getText={() => (body.current.html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim()}
+                onApply={(patch, note) => { if (patch.__context) set({ transparency: { ...a.transparency, context: patch.__context } }); else set(patch); toast("ok", note); }}
+                onTag={async (t) => {
+                  if (t.id) { if (!a.tag_ids.includes(t.id)) set({ tag_ids: [...a.tag_ids, t.id] }); return; }
+                  if (!can("tag.manage")) return toast("err", "নতুন ট্যাগ তৈরির অনুমতি নেই");
+                  const made = await run(() => post("/tags", { name: t.name, kind: "tag" }));
+                  if (made?.id) { setTags((x) => [...x, made]); set({ tag_ids: [...a.tag_ids, made.id] }); }
+                }} />
+            </Box>
+          )}
           <Box title="প্রধান ছবি ও মিডিয়া">
             <MediaInput value={a.featured_media_id} previewKey={a.featured_image?.key} onChange={(mid, m) => set({ featured_media_id: mid, featured_image: m || null })} />
             {a.featured_image && !a.featured_image.credit && <p className="text-xs text-danger font-semibold">এই ছবির ক্রেডিট নেই। প্রকাশের আগে মিডিয়া লাইব্রেরিতে ক্রেডিট দিন।</p>}
@@ -214,6 +228,7 @@ export default function ArticleEditor() {
           </Box>
           <Box title="এই প্রতিবেদন সম্পর্কে" open={false}>
             <Field label="প্রতিবেদনের ধরন"><select className="inp" value={a.report_type} onChange={(e) => set({ report_type: e.target.value })}><option value="">(নেই)</option>{look.report_types.map((t: string) => <option key={t}>{t}</option>)}</select></Field>
+            <Field label="প্রেক্ষাপট বক্স (প্রতি লাইনে একটি পয়েন্ট)" help="খবরের শুরুতে পাঠককে দেখানো হয়। খালি রাখলে বক্স দেখাবে না।"><textarea className="inp" rows={3} value={(a.transparency?.context || []).join("\n")} onChange={(e) => set({ transparency: { ...a.transparency, context: e.target.value.split("\n") } })} /></Field>
             <Field label="তথ্যের উৎস (পাঠককে দেখানো হবে)"><textarea className="inp" rows={2} value={a.transparency?.sources || ""} onChange={(e) => set({ transparency: { ...a.transparency, sources: e.target.value } })} /></Field>
           </Box>
           <Box title="SEO ও শেয়ার" open={false}>

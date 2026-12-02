@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -321,7 +323,17 @@ func (s *Server) pubPostComment(w http.ResponseWriter, r *http.Request) error {
 	if s.Settings.String(ctx, "comments_mode") == "post" && risk < 0.5 {
 		status = "approved"
 	}
-	s.DB.Exec(ctx, `INSERT INTO comments(article_id,parent_id,name,body,status,risk_score,ip) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.ParentID, in.Name, in.Body, status, risk, ip)
+	var rid *int64
+	if rd := s.reader(r); rd != nil {
+		rid = &rd.ID
+		in.Name = rd.Name
+	}
+	var cid int64
+	if err := s.DB.QueryRow(ctx, `INSERT INTO comments(article_id,parent_id,reader_id,name,body,status,risk_score,ip) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+		id, in.ParentID, rid, in.Name, in.Body, status, risk, ip).Scan(&cid); err != nil {
+		return httpx.Err(400, "মন্তব্য সংরক্ষণ করা যায়নি")
+	}
+	go s.scoreComment(cid, in.Body)
 	if status == "approved" {
 		s.Cache.Bump(ctx)
 	}
@@ -343,6 +355,17 @@ func (s *Server) pubView(w http.ResponseWriter, r *http.Request) error {
 	pipe.Incr(ctx, mk)
 	pipe.Expire(ctx, mk, 2*time.Hour)
 	pipe.Exec(ctx)
+	// Optional details for first-party stats: {"p": path, "r": referrer, "s": session}.
+	var ev rawEvent
+	if body, _ := io.ReadAll(io.LimitReader(r.Body, 4<<10)); len(body) > 0 && json.Unmarshal(body, &ev) == nil {
+		ev.T, ev.A = "view", id
+		s.enqueueEvents(r, []rawEvent{ev})
+	}
+	if _, err := r.Cookie(readerCookie); err == nil {
+		if rd := s.reader(r); rd != nil {
+			s.DB.Exec(ctx, `INSERT INTO reader_history(reader_id,article_id) VALUES($1,$2) ON CONFLICT (reader_id,article_id) DO UPDATE SET read_at=now()`, rd.ID, id)
+		}
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(204)
 	return nil
@@ -432,23 +455,44 @@ func (s *Server) pubLocation(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
+// pubDistrictFeed returns stories for the reader's upazila or district. When a
+// place has no stories yet it widens to the district, then the division, so
+// the block is never empty; "scope" tells the page what it is showing.
 func (s *Server) pubDistrictFeed(w http.ResponseWriter, r *http.Request) error {
 	did, _ := strconv.Atoi(r.URL.Query().Get("district"))
 	uid, _ := strconv.Atoi(r.URL.Query().Get("upazila"))
-	return s.cached(w, r, fmt.Sprintf("dfeed:%d:%d", did, uid), func(ctx context.Context) (any, error) {
-		col, id := "district_id", did
+	return s.cached(w, r, fmt.Sprintf("dfeed2:%d:%d", did, uid), func(ctx context.Context) (any, error) {
+		type try struct {
+			scope, col string
+			id         int
+		}
+		tries := []try{}
 		if uid > 0 {
-			col, id = "upazila_id", uid
+			tries = append(tries, try{"upazila", "upazila_id", uid})
 		}
-		if id == 0 {
-			return []Card{}, nil
+		if did > 0 {
+			tries = append(tries, try{"district", "district_id", did})
+			var div int
+			s.DB.QueryRow(ctx, `SELECT division_id FROM districts WHERE id=$1`, did).Scan(&div)
+			if div > 0 {
+				tries = append(tries, try{"division", "division_id", div})
+			}
 		}
-		rows, err := s.DB.Query(ctx, cardSelect+`, LATERAL (SELECT u.name_bn FROM article_locations l LEFT JOIN upazilas u ON u.id=l.upazila_id WHERE l.article_id=a.id AND l.`+col+`=$1 LIMIT 1) loc
-			WHERE `+published+` AND EXISTS (SELECT 1 FROM article_locations l WHERE l.article_id=a.id AND l.`+col+`=$1) ORDER BY a.published_at DESC LIMIT 8`, id)
-		if err != nil {
-			return nil, err
+		for _, t := range tries {
+			items, err := s.cards(ctx, published+` AND EXISTS (SELECT 1 FROM article_locations l WHERE l.article_id=a.id AND l.`+t.col+`=$1) ORDER BY a.published_at DESC LIMIT 8`, t.id)
+			if err != nil {
+				return nil, err
+			}
+			if len(items) > 0 {
+				return map[string]any{"scope": t.scope, "items": items}, nil
+			}
 		}
-		return scanCards(rows)
+		items := []Card{}
+		var sid int
+		if s.DB.QueryRow(ctx, `SELECT id FROM sections WHERE slug='country'`).Scan(&sid) == nil {
+			items, _ = s.latestCards(ctx, sid, 8, 0, nil)
+		}
+		return map[string]any{"scope": "country", "items": items}, nil
 	})
 }
 

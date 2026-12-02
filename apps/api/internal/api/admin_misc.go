@@ -14,6 +14,7 @@ import (
 	"github.com/sabbir073/notun-chitro/apps/api/internal/auth"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/events"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/httpx"
+	mailer "github.com/sabbir073/notun-chitro/apps/api/internal/mail"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/settings"
 )
 
@@ -531,12 +532,21 @@ func (s *Server) testIntegration(w http.ResponseWriter, r *http.Request) error {
 	svc := chi.URLParam(r, "service")
 	var req *http.Request
 	switch svc {
+	case "smtp":
+		to := auth.FromCtx(ctx).Email
+		if err := mailer.Send(ctx, s.mailConfig(ctx), to, s.Settings.String(ctx, "site_name")+": পরীক্ষামূলক ইমেইল", "<p>SMTP সেটিংস ঠিক আছে।</p>"); err != nil {
+			httpx.OK(w, map[string]any{"ok": false, "message": "ইমেইল পাঠানো যায়নি: " + err.Error()})
+			return nil
+		}
+		httpx.OK(w, map[string]any{"ok": true, "message": to + " ঠিকানায় পরীক্ষামূলক ইমেইল পাঠানো হয়েছে"})
+		return nil
 	case "openai":
 		key := s.Settings.String(ctx, "openai_api_key")
 		if key == "" {
 			return httpx.Err(400, "OpenAI API key দেওয়া হয়নি")
 		}
-		req, _ = http.NewRequestWithContext(ctx, "GET", "https://api.openai.com/v1/models", nil)
+		base := strings.TrimRight(trimOr(s.Settings.String(ctx, "openai_base_url"), "https://api.openai.com/v1"), "/")
+		req, _ = http.NewRequestWithContext(ctx, "GET", base+"/models", nil)
 		req.Header.Set("Authorization", "Bearer "+key)
 	case "cloudflare":
 		zone, tok := s.Settings.String(ctx, "cf_zone_id"), s.Settings.String(ctx, "cf_api_token")
@@ -661,6 +671,7 @@ func (s *Server) lookups(w http.ResponseWriter, r *http.Request) error {
 	}
 	rows.Close()
 	httpx.OK(w, map[string]any{"sections": secs, "events": events, "roles": roles, "ad_slots": AdSlots, "block_types": BlockTypes,
+		"ai_helpers": s.Settings.Bool(ctx, "ai_cms_helpers") && s.Settings.String(ctx, "openai_api_key") != "",
 		"article_types": []map[string]string{{"value": "news", "label": "খবর"}, {"value": "opinion", "label": "মতামত"}, {"value": "editorial", "label": "সম্পাদকীয়"},
 			{"value": "live", "label": "লাইভ"}, {"value": "video", "label": "ভিডিও"}, {"value": "photo", "label": "ফটো স্টোরি"}, {"value": "podcast", "label": "পডকাস্ট"}},
 		"report_types": []string{"মাঠপর্যায়ের প্রতিবেদন", "বিশ্লেষণ", "সংবাদ বিজ্ঞপ্তি নির্ভর", "সংবাদ সংস্থা", "অনুসন্ধানী প্রতিবেদন", "মতামত"}})

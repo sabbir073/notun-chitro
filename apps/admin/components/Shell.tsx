@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { get, post } from "@/lib/api";
+import { installAvro, setAvro, useAvro } from "@/lib/avro";
 import { Btn, Field, Loading, ToastHost, useAction } from "@/components/ui";
 
 export type Me = { id: number; email: string; name: string; role_key: string; role_name: string; permissions: string[]; totp_enabled: boolean; require_2fa: boolean };
@@ -20,6 +21,8 @@ const NAV: { group: string; items: { href: string; label: string; perm?: string 
     { href: "/homepage", label: "প্রচ্ছদ সাজান", perm: "homepage.arrange" },
     { href: "/breaking", label: "ব্রেকিং নিউজ", perm: "breaking.manage" },
     { href: "/comments", label: "মন্তব্য", perm: "comment.moderate" },
+    { href: "/push", label: "পুশ নোটিফিকেশন", perm: "article.publish.breaking" },
+    { href: "/analytics", label: "অ্যানালিটিক্স", perm: "analytics.view" },
   ] },
   { group: "কাঠামো", items: [
     { href: "/sections", label: "বিভাগ (ক্যাটাগরি)", perm: "section.manage" },
@@ -32,6 +35,7 @@ const NAV: { group: string; items: { href: string; label: string; perm?: string 
   ] },
   { group: "প্রশাসন", items: [
     { href: "/users", label: "ব্যবহারকারী", perm: "user.manage" },
+    { href: "/readers", label: "পাঠক অ্যাকাউন্ট", perm: "comment.moderate" },
     { href: "/roles", label: "ভূমিকা ও অনুমতি", perm: "user.manage" },
     { href: "/settings", label: "সেটিংস", perm: "settings.manage" },
     { href: "/audit", label: "অডিট লগ", perm: "audit.view" },
@@ -72,6 +76,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [site, setSite] = useState("/");
+  const avro = useAvro();
+  useEffect(() => { installAvro(); }, []);
   useEffect(() => {
     fetch("/site-url").then((r) => r.json()).then((d) => setSite(d.url)).catch(() => {});
   }, []);
@@ -101,7 +107,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 if (!items.length) return null;
                 return (
                   <div key={g.group} className="mt-3">
-                    <div className="px-3 text-[11px] font-bold tracking-wide text-white/55 mb-1">{g.group}</div>
+                    <div className="px-3 text-[11px] font-bold tracking-wide text-white/75 mb-1">{g.group}</div>
                     {items.map((i) => (
                       <Link key={i.href} href={i.href} className={`block rounded-md px-3 py-[7px] text-[14.5px] font-semibold ${active(i.href) ? "bg-white text-brand" : "text-white/90 hover:bg-white/10"}`}>{i.label}</Link>
                     ))}
@@ -115,6 +121,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <button className="lg:hidden text-xl font-bold" onClick={() => setOpen(true)} aria-label="মেনু">☰</button>
               <a href={site} target="_blank" rel="noopener" className="text-sm font-semibold text-accent hidden sm:block">সাইট দেখুন ↗</a>
               <div className="flex items-center gap-3 text-sm">
+                <button onClick={() => setAvro(!avro)} aria-pressed={avro} title="অভ্র ফনেটিক চালু/বন্ধ (Ctrl+M)" className={`rounded-md border px-2.5 py-1.5 text-[13px] font-bold ${avro ? "bg-brand text-white border-brand" : "border-rule text-ink2"}`}>{avro ? "অ অভ্র" : "A English"}</button>
                 <span className="text-right leading-tight"><b className="block">{me.name}</b><span className="text-ink3 text-xs">{me.role_name}</span></span>
                 <Btn kind="ghost" small onClick={() => post("/auth/logout").finally(() => (location.href = "/login"))}>লগআউট</Btn>
               </div>
