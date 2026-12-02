@@ -1,0 +1,136 @@
+# নতুন চিত্র — full stack for Docker Desktop (Windows/macOS) and a single VPS.
+#   docker compose up -d --build
+#   Site:  http://localhost:3000     CMS: http://localhost:3001
+# Only infrastructure secrets live in .env. Every API key and editorial
+# setting is managed from CMS → Settings.
+name: notunchitro
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  DATABASE_URL: postgres://${POSTGRES_USER:-notunchitro}:${POSTGRES_PASSWORD:-notunchitro}@postgres:5432/${POSTGRES_DB:-notunchitro}?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+  NATS_URL: nats://nats:4222
+  S3_ENDPOINT: storage:8333
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-notunchitro}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-notunchitro-storage-secret}
+  S3_BUCKET: media
+  APP_MASTER_KEY: ${APP_MASTER_KEY:-change-this-to-a-long-random-string-0123456789}
+  WEB_INTERNAL_URL: http://web:3000
+  REVALIDATE_SECRET: ${REVALIDATE_SECRET:-change-this-revalidate-secret}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@notunchitro.com}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe!2026}
+  SEED_DEMO: ${SEED_DEMO:-true}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-notunchitro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-notunchitro}
+      POSTGRES_DB: ${POSTGRES_DB:-notunchitro}
+      TZ: Asia/Dhaka
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=200", "-c", "timezone=Asia/Dhaka"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-notunchitro}"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  nats:
+    image: nats:2.10-alpine
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes: [natsdata:/data]
+
+  # S3-compatible media storage on the server disk (SeaweedFS). Only reachable
+  # inside the Docker network; readers get images through imgproxy / /media.
+  storage:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-volume.max=0", "-master.volumeSizeLimitMB=1024"]
+    volumes: [mediadata:/data]
+
+  imgproxy:
+    image: darthsim/imgproxy:latest
+    restart: unless-stopped
+    environment:
+      IMGPROXY_USE_S3: "true"
+      IMGPROXY_S3_ENDPOINT: http://storage:8333
+      IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-notunchitro}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-notunchitro-storage-secret}
+      AWS_REGION: us-east-1
+      IMGPROXY_ALLOWED_SOURCES: "s3://media/"
+      IMGPROXY_ENABLE_WEBP_DETECTION: "true"
+      IMGPROXY_ENABLE_AVIF_DETECTION: "true"
+      IMGPROXY_AUTO_WEBP: "true"
+      IMGPROXY_AUTO_AVIF: "true"
+      IMGPROXY_TTL: "31536000"
+      IMGPROXY_QUALITY: "78"
+      IMGPROXY_MAX_SRC_RESOLUTION: "60"
+
+  api:
+    build: { context: ./apps/api, dockerfile: Dockerfile }
+    restart: unless-stopped
+    command: ["/app/api"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage: { condition: service_started }
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 10s
+      retries: 30
+
+  worker:
+    build: { context: ./apps/api, dockerfile: Dockerfile }
+    restart: unless-stopped
+    command: ["/app/worker"]
+    environment: *backend-env
+    depends_on:
+      api: { condition: service_healthy }
+      nats: { condition: service_started }
+
+  web:
+    build: { context: ./apps/web, dockerfile: Dockerfile }
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      IMGPROXY_INTERNAL_URL: http://imgproxy:8080
+      STORAGE_INTERNAL_URL: http://storage:8333
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-change-this-revalidate-secret}
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["3000:3000"]
+
+  admin:
+    build: { context: ./apps/admin, dockerfile: Dockerfile }
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      IMGPROXY_INTERNAL_URL: http://imgproxy:8080
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["3001:3001"]
+
+volumes:
+  pgdata:
+  redisdata:
+  natsdata:
+  mediadata:
