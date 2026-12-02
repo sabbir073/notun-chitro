@@ -312,7 +312,10 @@ export function PhotocardButton({ headline, image, logo, site, date, brand }: { 
       const S = 1080, c = document.createElement("canvas");
       c.width = S; c.height = S;
       const g = c.getContext("2d")!;
-      await Promise.all([document.fonts.load('700 58px "Noto Serif Bengali"', headline), document.fonts.load('600 30px "Noto Sans Bengali"', date)]);
+      // Use the fonts chosen in CMS settings (CSS variables set in layout.tsx).
+      const css = getComputedStyle(document.documentElement);
+      const HEAD = css.getPropertyValue("--f-head").trim() || '"Hind Siliguri"', BODY = css.getPropertyValue("--f-body").trim() || '"Hind Siliguri"';
+      await Promise.all([document.fonts.load(`700 58px ${HEAD}`, headline), document.fonts.load(`600 30px ${BODY}`, date)]);
       g.fillStyle = "#ffffff"; g.fillRect(0, 0, S, S);
       const [photo, lg] = await Promise.all([image ? loadImg(image) : null, loadImg(logo)]);
       const ph = 608;
@@ -320,13 +323,13 @@ export function PhotocardButton({ headline, image, logo, site, date, brand }: { 
       g.fillStyle = brand; g.fillRect(0, ph, S, 12);
       g.fillStyle = "#15181e"; g.textBaseline = "top";
       let size = 58;
-      g.font = `700 ${size}px "Noto Serif Bengali"`;
+      g.font = `700 ${size}px ${HEAD}`;
       let lines = wrapText(g, headline, S - 120, 4);
-      if (lines.length > 3) { size = 50; g.font = `700 ${size}px "Noto Serif Bengali"`; lines = wrapText(g, headline, S - 120, 4); }
+      if (lines.length > 3) { size = 50; g.font = `700 ${size}px ${HEAD}`; lines = wrapText(g, headline, S - 120, 4); }
       lines.forEach((l, i) => g.fillText(l, 60, ph + 50 + i * size * 1.45));
       g.fillStyle = "#f6f7f9"; g.fillRect(0, S - 130, S, 130);
       if (lg) { const h = 78, w = (lg.width / lg.height) * h; g.drawImage(lg, 60, S - 104, w, h); }
-      g.fillStyle = "#4a5262"; g.font = '600 28px "Noto Sans Bengali"'; g.textAlign = "right";
+      g.fillStyle = "#4a5262"; g.font = `600 28px ${BODY}`; g.textAlign = "right";
       g.fillText(date, S - 60, S - 100); g.fillText(site, S - 60, S - 58);
       const a = document.createElement("a");
       a.href = c.toDataURL("image/png"); a.download = "photocard.png"; a.click();

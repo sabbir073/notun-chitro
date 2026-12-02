@@ -3,7 +3,7 @@ import { useState } from "react";
 import { bnInt, get, post, when } from "@/lib/api";
 import { Badge, Btn, Empty, Loading, PageHead, useAction, useLoad } from "@/components/ui";
 
-const TABS = [["pending", "অপেক্ষমাণ"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"], ["spam", "স্প্যাম"]];
+const TABS = [["pending", "অপেক্ষমাণ"], ["approved", "অনুমোদিত"], ["rejected", "প্রত্যাখ্যাত"], ["spam", "স্প্যাম"]];
 export default function Comments() {
   const [status, setStatus] = useState("pending");
   const [d, reload] = useLoad(() => get(`/comments?status=${status}`), [status]);
@@ -13,7 +13,7 @@ export default function Comments() {
   return (
     <>
       <PageHead title="মন্তব্য" sub="ঝুঁকির স্কোর বেশি এমন মন্তব্য আগে দেখায়।">
-        {sel.length > 0 && <><Btn onClick={() => act(sel, "approved")}>✓ {bnInt(sel.length)}টি অনুমোদন</Btn><Btn kind="danger" onClick={() => act(sel, "rejected")}>বাতিল</Btn></>}
+        {sel.length > 0 && <><Btn onClick={() => act(sel, "approved")}>{`✓ ${bnInt(sel.length)}টি অনুমোদন`}</Btn><Btn kind="danger" onClick={() => act(sel, "rejected")}>প্রত্যাখ্যান</Btn></>}
       </PageHead>
       <div className="flex gap-2 mb-4">
         {TABS.map(([k, l]) => <button key={k} onClick={() => { setStatus(k); setSel([]); }} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${status === k ? "bg-brand text-white" : "bg-white border border-rule"}`}>{l} {d?.counts?.[k] ? `(${bnInt(d.counts[k])})` : ""}</button>)}
@@ -29,7 +29,7 @@ export default function Comments() {
               </div>
               <div className="flex flex-col gap-1.5">
                 {status !== "approved" && <Btn small onClick={() => act([c.id], "approved")}>অনুমোদন</Btn>}
-                {status !== "rejected" && <Btn small kind="ghost" onClick={() => act([c.id], "rejected")}>বাতিল</Btn>}
+                {status !== "rejected" && <Btn small kind="ghost" onClick={() => act([c.id], "rejected")}>প্রত্যাখ্যান</Btn>}
                 {status !== "spam" && <Btn small kind="ghost" onClick={() => act([c.id], "spam")}>স্প্যাম</Btn>}
               </div>
             </div>

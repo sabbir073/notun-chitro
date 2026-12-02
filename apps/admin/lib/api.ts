@@ -1,3 +1,5 @@
+import { getLang } from "./i18n";
+
 // Thin client for the Go admin API. Same-origin (see next.config.ts rewrites); the session lives in an HttpOnly cookie.
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -23,7 +25,8 @@ export const put = <T = any>(p: string, body: unknown = {}) => api<T>(p, { metho
 export const del = <T = any>(p: string) => api<T>(p, { method: "DELETE" });
 
 const D = "০১২৩৪৫৬৭৮৯";
-export const bn = (v: unknown) => String(v ?? "").replace(/[0-9]/g, (d) => D[+d]);
+/** Bangla digits in the Bangla interface, Latin digits in the English one. */
+export const bn = (v: unknown) => (getLang() === "bn" ? String(v ?? "").replace(/[0-9]/g, (d) => D[+d]) : String(v ?? ""));
 export const bnInt = (n: number) => bn(new Intl.NumberFormat("en-IN").format(n || 0));
 export function when(iso?: string | null) {
   if (!iso) return "";

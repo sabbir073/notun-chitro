@@ -10,6 +10,7 @@ import { bijoyToUnicode, looksLikeBijoy } from "@/lib/bijoy";
 import { MediaPicker } from "@/components/Media";
 import { srcPart } from "@/lib/api";
 import { avroOn, feed, type Word } from "@/lib/avro";
+import { t } from "@/lib/i18n";
 import { parseAvro } from "@/lib/avro-lib";
 import { useRef } from "react";
 
@@ -30,11 +31,11 @@ export function RichText({ html, onChange, readOnly }: { html: string; onChange:
       Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener" } }),
       Image,
       Youtube.configure({ nocookie: true, width: 640, height: 360 }),
-      Placeholder.configure({ placeholder: "এখানে খবর লিখুন… বিজয় ফন্টের লেখা পেস্ট করলে নিজে থেকে ইউনিকোড হয়ে যাবে।" }),
+      Placeholder.configure({ placeholder: t("এখানে খবর লিখুন… বিজয় ফন্টের লেখা পেস্ট করলে নিজে থেকে ইউনিকোড হয়ে যাবে।") }),
     ],
     content: html || "",
     editorProps: {
-      attributes: { "aria-label": "খবরের মূল লেখা" },
+      attributes: { "aria-label": t("খবরের মূল লেখা") },
       // Reporters often paste Bijoy (SutonnyMJ) text from Word; convert it on the way in.
       transformPastedText: (t) => (looksLikeBijoy(t) ? bijoyToUnicode(t) : t),
       handleTextInput: (view, from, to, text) => {
@@ -70,10 +71,10 @@ export function RichText({ html, onChange, readOnly }: { html: string; onChange:
   if (!editor) return <div className="card min-h-[480px]" />;
   const e: Editor = editor;
   const c = () => e.chain().focus();
-  const link = () => { const prev = e.getAttributes("link").href || ""; const url = window.prompt("লিংক (খালি রাখলে লিংক সরবে)", prev); if (url === null) return; url ? c().extendMarkRange("link").setLink({ href: url }).run() : c().unsetLink().run(); };
+  const link = () => { const prev = e.getAttributes("link").href || ""; const url = window.prompt(t("লিংক (খালি রাখলে লিংক সরবে)"), prev); if (url === null) return; url ? c().extendMarkRange("link").setLink({ href: url }).run() : c().unsetLink().run(); };
   const bijoy = () => {
     const { from, to, empty } = e.state.selection;
-    if (empty) return window.alert("আগে বিজয় লেখাটুকু সিলেক্ট করুন।");
+    if (empty) return window.alert(t("আগে বিজয় লেখাটুকু সিলেক্ট করুন।"));
     c().insertContentAt({ from, to }, bijoyToUnicode(e.state.doc.textBetween(from, to, "\n"))).run();
   };
   return (
@@ -88,7 +89,7 @@ export function RichText({ html, onChange, readOnly }: { html: string; onChange:
         <Tool title="সংখ্যা তালিকা" on={() => c().toggleOrderedList().run()} active={e.isActive("orderedList")}>1.</Tool>
         <Tool title="লিংক" on={link} active={e.isActive("link")}>🔗</Tool>
         <Tool title="ছবি বসান" on={() => setPick(true)}>🖼 ছবি</Tool>
-        <Tool title="ইউটিউব ভিডিও" on={() => { const u = window.prompt("ইউটিউব লিংক"); if (u) c().setYoutubeVideo({ src: u }).run(); }}>▶ ভিডিও</Tool>
+        <Tool title="ইউটিউব ভিডিও" on={() => { const u = window.prompt(t("ইউটিউব লিংক")); if (u) c().setYoutubeVideo({ src: u }).run(); }}>▶ ভিডিও</Tool>
         <Tool title="বিভাজক রেখা" on={() => c().setHorizontalRule().run()}>―</Tool>
         <span className="w-px h-5 bg-rule mx-1" />
         <Tool title="সিলেক্ট করা বিজয় লেখা ইউনিকোড করুন" on={bijoy}>বিজয়→ইউনিকোড</Tool>

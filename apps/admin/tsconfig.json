@@ -26,7 +26,8 @@
       "@/*": [
         "./*"
       ]
-    }
+    },
+    "jsxImportSource": "@/lib/jsx"
   },
   "include": [
     "next-env.d.ts",

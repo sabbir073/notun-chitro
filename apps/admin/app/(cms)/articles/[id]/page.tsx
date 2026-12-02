@@ -123,7 +123,7 @@ export default function ArticleEditor() {
         {!ro && a.status === "published" && can("article.edit.any") && <Btn kind="ghost" onClick={() => { setText(""); setModal("correction"); }}>সংশোধনী</Btn>}
         {a.status === "published" && can("article.delete") && <Btn kind="danger" onClick={() => { setText(""); setModal("unpublish"); }}>অপ্রকাশ</Btn>}
       </div>
-      {lockErr && <div role="alert" className="bg-[#fff4d6] text-[#8a5a00] font-semibold rounded-md px-4 py-3 mb-4">🔒 {lockErr}। আপনি শুধু দেখতে পারবেন।</div>}
+      {lockErr && <div role="alert" className="bg-[#fff4d6] text-[#8a5a00] font-semibold rounded-md px-4 py-3 mb-4">🔒 {lockErr}। {"আপনি শুধু দেখতে পারবেন।"}</div>}
       {!meta.can_edit && !lockErr && <div role="alert" className="bg-[#fff4d6] text-[#8a5a00] font-semibold rounded-md px-4 py-3 mb-4">এই খবরটি সম্পাদনার অনুমতি আপনার নেই।</div>}
 
       <fieldset disabled={ro} className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] items-start">

@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { get, post } from "@/lib/api";
 import { installAvro, setAvro, useAvro } from "@/lib/avro";
+import { LangSwitch } from "@/components/Lang";
 import { Btn, Field, Loading, ToastHost, useAction } from "@/components/ui";
 
 export type Me = { id: number; email: string; name: string; role_key: string; role_name: string; permissions: string[]; totp_enabled: boolean; require_2fa: boolean };
@@ -121,7 +122,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <button className="lg:hidden text-xl font-bold" onClick={() => setOpen(true)} aria-label="মেনু">☰</button>
               <a href={site} target="_blank" rel="noopener" className="text-sm font-semibold text-accent hidden sm:block">সাইট দেখুন ↗</a>
               <div className="flex items-center gap-3 text-sm">
-                <button onClick={() => setAvro(!avro)} aria-pressed={avro} title="অভ্র ফনেটিক চালু/বন্ধ (Ctrl+M)" className={`rounded-md border px-2.5 py-1.5 text-[13px] font-bold ${avro ? "bg-brand text-white border-brand" : "border-rule text-ink2"}`}>{avro ? "অ অভ্র" : "A English"}</button>
+                <LangSwitch />
+                <button onClick={() => setAvro(!avro)} aria-pressed={avro} title="অভ্র ফনেটিক চালু/বন্ধ (Ctrl+M)" className={`rounded-md border px-2.5 py-1.5 text-[13px] font-bold ${avro ? "bg-brand text-white border-brand" : "border-rule text-ink2"}`}>{avro ? "টাইপিং: অভ্র" : "টাইপিং: English"}</button>
                 <span className="text-right leading-tight"><b className="block">{me.name}</b><span className="text-ink3 text-xs">{me.role_name}</span></span>
                 <Btn kind="ghost" small onClick={() => post("/auth/logout").finally(() => (location.href = "/login"))}>লগআউট</Btn>
               </div>

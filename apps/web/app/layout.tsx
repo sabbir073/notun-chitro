@@ -8,6 +8,8 @@ import { AppShell, PageBeacon } from "@/components/Reader";
 import { mediaUrl } from "@/lib/img";
 import { AdSlot } from "@/components/AdSlot";
 
+const FONTS: Record<string, string> = { hind: '"Hind Siliguri"', anek: '"Anek Bangla"', noto_sans: '"Noto Sans Bengali"', noto_serif: '"Noto Serif Bengali"' };
+
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const { settings: s } = await getBootstrap();
@@ -37,11 +39,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
   const b = await getBootstrap();
   const s = b.settings;
+  const face = (v: string) => FONTS[v] || (v === "custom" && custom ? '"NC Custom"' : FONTS.hind);
+  const clean = (u: unknown) => (typeof u === "string" && /^(https:\/\/|\/)[^\s"'()\\<>]+$/.test(u) ? u : "");
+  const cu = clean(s.font_custom_url), cb = clean(s.font_custom_bold_url) || cu;
+  const custom = cu ? `@font-face{font-family:"NC Custom";src:url("${cu}");font-weight:100 500;font-display:swap}@font-face{font-family:"NC Custom";src:url("${cb}");font-weight:600 900;font-display:swap}` : "";
+  const fonts = `${custom}:root{--f-body:${face(s.font_body)};--f-head:${face(s.font_heading)}}`;
   const vars = `:root{--brand:${s.color_primary};--breaking:${s.color_breaking};--article-size:${Number(s.article_font_size) || 18}px}:root:not([data-theme="dark"]){--accent:${s.color_accent}}`;
   return (
     <html lang="bn" suppressHydrationWarning>
       <head>
-        <style dangerouslySetInnerHTML={{ __html: vars }} />
+        <style dangerouslySetInnerHTML={{ __html: vars + fonts }} />
         <script dangerouslySetInnerHTML={{ __html: boot(s.dark_mode_default || "system") }} />
         <link rel="alternate" type="application/rss+xml" title={s.site_name} href="/rss.xml" />
       </head>

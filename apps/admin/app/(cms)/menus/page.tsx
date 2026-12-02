@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { bnInt, get, put } from "@/lib/api";
-import { Btn, Loading, PageHead, Toggle, useAction, useLoad } from "@/components/ui";
+import { Btn, confirmAsk, Loading, PageHead, Toggle, useAction, useLoad } from "@/components/ui";
 
 type Item = { id: number; label: string; url: string; section_id: number | null; icon: string; highlight: boolean; new_tab: boolean; is_active: boolean; children: Item[] };
 const blank = (): Item => ({ id: 0, label: "", url: "", section_id: null, icon: "", highlight: false, new_tab: false, is_active: true, children: [] });
@@ -66,7 +66,7 @@ export default function Menus() {
         <Btn onClick={save} disabled={!dirty || busy}>{busy ? "সংরক্ষণ হচ্ছে…" : "মেনু সংরক্ষণ করুন"}</Btn>
       </PageHead>
       <div className="flex flex-wrap gap-2 mb-4">
-        {menus.map((m) => <button key={m.key} onClick={() => { if (dirty && !confirm("সংরক্ষণ না করা পরিবর্তন হারিয়ে যাবে। এগোবেন?")) return; setDirty(false); setKey(m.key); }} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${m.key === key ? "bg-brand text-white" : "bg-white border border-rule"}`}>{m.name} ({bnInt(m.count)})</button>)}
+        {menus.map((m) => <button key={m.key} onClick={() => { if (dirty && !confirmAsk("সংরক্ষণ না করা পরিবর্তন হারিয়ে যাবে। এগোবেন?")) return; setDirty(false); setKey(m.key); }} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${m.key === key ? "bg-brand text-white" : "bg-white border border-rule"}`}>{m.name} ({bnInt(m.count)})</button>)}
       </div>
       <div className="card p-4">
         {NOTE[key] && <p className="text-sm text-ink2 bg-g50 rounded-md px-3 py-2 mb-3">{NOTE[key]}</p>}

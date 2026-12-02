@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/lib/i18n";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 // ───────── Toasts (big and obvious on purpose) ─────────
@@ -143,5 +144,5 @@ export function Table<T>({ rows, cols, rowKey }: { rows: T[]; cols: { head: stri
 }
 
 export function confirmAsk(text: string) {
-  return typeof window !== "undefined" && window.confirm(text);
+  return typeof window !== "undefined" && window.confirm(t(text));
 }

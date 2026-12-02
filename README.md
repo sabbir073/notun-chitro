@@ -79,6 +79,15 @@ renders each page about once a minute.
   once per story) and comment spam scoring. Each can be switched off, and a monthly spend cap stops all of them.
 - **Avro phonetic typing** in the whole CMS: the "A English / অ অভ্র" button in the header, or Ctrl+M.
 
+## CMS language and site fonts
+
+- The CMS opens in **English** and every person can switch to **বাংলা** with the button in the header (also on the
+  login screen); the choice is remembered in their browser. The public site is always Bangla.
+  The CMS code carries Bangla text; English lives in one file, `apps/admin/lib/i18n-en.ts`, keyed by the Bangla
+  text. Text inside JSX is translated automatically (`apps/admin/lib/jsx/`); add a line to that file for new text.
+- Site fonts are chosen in সেটিংস → ডিজাইন ও রং (Settings → Design & colours): Hind Siliguri (default), Anek Bangla,
+  Noto Sans Bengali, Noto Serif Bengali, or a custom font by giving the address of a licensed `.woff2` file.
+
 ## Security notes
 
 - Staff login: per-account lockout, per-address rate limit and optional 2FA. Reader login and sign-up are rate limited.
