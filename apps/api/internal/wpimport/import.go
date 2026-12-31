@@ -41,6 +41,10 @@ type Importer struct {
 	Workers int
 	Limit   int // newest N stories only; 0 = all
 
+	// unavailable is set when WordPress sends the stories itself: photos are then
+	// never downloaded, and those listed here do not exist on the old site.
+	unavailable map[string]bool
+
 	sections map[string]int
 	mediaMu  sync.Map // url → *sync.Mutex, so two stories never fetch the same photo twice
 }
@@ -166,10 +170,7 @@ func (im *Importer) list(ctx context.Context, path string, q url.Values, out any
 	return h, json.Unmarshal(b, out)
 }
 
-func (im *Importer) Run(ctx context.Context) error {
-	ctx, stop := context.WithCancelCause(ctx)
-	defer stop(nil)
-	im.Site = strings.TrimRight(im.Site, "/")
+func (im *Importer) loadSections(ctx context.Context) error {
 	im.sections = map[string]int{}
 	rows, err := im.DB.Query(ctx, `SELECT slug, id FROM sections`)
 	if err != nil {
@@ -186,6 +187,16 @@ func (im *Importer) Run(ctx context.Context) error {
 	rows.Close()
 	if im.sections[fallbackSection] == 0 {
 		return fmt.Errorf("section %q is missing: start the site once before importing", fallbackSection)
+	}
+	return nil
+}
+
+func (im *Importer) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancelCause(ctx)
+	defer stop(nil)
+	im.Site = strings.TrimRight(im.Site, "/")
+	if err := im.loadSections(ctx); err != nil {
+		return err
 	}
 	catRank, err := im.loadCategories(ctx)
 	if err != nil {
@@ -274,11 +285,7 @@ feed:
 
 // loadCategories returns WordPress category id → position in the categories list.
 func (im *Importer) loadCategories(ctx context.Context) (map[int]int, error) {
-	bySlug := map[string]int{}
-	for i, c := range categories {
-		bySlug[bangla.JoinNukta(c.wpSlug)] = i
-	}
-	out := map[int]int{}
+	all := map[int]string{}
 	for page := 1; ; page++ {
 		var cats []struct {
 			ID   int    `json:"id"`
@@ -288,39 +295,68 @@ func (im *Importer) loadCategories(ctx context.Context) (map[int]int, error) {
 			return nil, err
 		}
 		for _, c := range cats {
-			slug, _ := url.PathUnescape(c.Slug)
-			if i, ok := bySlug[bangla.JoinNukta(slug)]; ok {
-				out[c.ID] = i
-			} else {
-				slog.Warn("category without a section, its stories go to "+fallbackSection, "category", slug)
-			}
+			all[c.ID] = c.Slug
 		}
 		if len(cats) < 100 {
-			return out, nil
+			return rankCategories(all), nil
 		}
 	}
 }
 
-// pending lists the stories to fetch, newest first.
-func (im *Importer) pending(ctx context.Context) ([]int64, int, error) {
-	type state struct {
-		modified time.Time
-		complete bool
+func rankCategories(all map[int]string) map[int]int {
+	bySlug := map[string]int{}
+	for i, c := range categories {
+		bySlug[bangla.JoinNukta(c.wpSlug)] = i
 	}
-	have := map[int64]state{}
-	rows, err := im.DB.Query(ctx, `SELECT wp_id, modified_at, complete FROM legacy_articles`)
+	out := map[int]int{}
+	for id, s := range all {
+		slug, _ := url.PathUnescape(s)
+		if i, ok := bySlug[bangla.JoinNukta(slug)]; ok {
+			out[id] = i
+		} else {
+			slog.Debug("category without a section, its stories go to "+fallbackSection, "category", slug)
+		}
+	}
+	return out
+}
+
+type state struct {
+	modified time.Time
+	complete bool
+}
+
+type states map[int64]state
+
+func (h states) needs(id int64, modified time.Time) bool {
+	s, ok := h[id]
+	return !ok || !s.complete || modified.After(s.modified)
+}
+
+// loadStates tells which stories are already here; ids nil means all.
+func loadStates(ctx context.Context, db *pgxpool.Pool, ids []int64) (states, error) {
+	have := states{}
+	rows, err := db.Query(ctx, `SELECT wp_id, modified_at, complete FROM legacy_articles WHERE $1::bigint[] IS NULL OR wp_id = ANY($1)`, ids)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
+	defer rows.Close()
 	for rows.Next() {
 		var id int64
 		var s state
 		if err := rows.Scan(&id, &s.modified, &s.complete); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		have[id] = s
 	}
-	rows.Close()
+	return have, rows.Err()
+}
+
+// pending lists the stories to fetch, newest first.
+func (im *Importer) pending(ctx context.Context) ([]int64, int, error) {
+	have, err := loadStates(ctx, im.DB, nil)
+	if err != nil {
+		return nil, 0, err
+	}
 	todo := []int64{}
 	seen := map[int64]bool{}
 	for page, pages := 1, 1; page <= pages; page++ {
@@ -335,7 +371,7 @@ func (im *Importer) pending(ctx context.Context) ([]int64, int, error) {
 				continue // a story published while listing shifts the pages
 			}
 			seen[p.ID] = true
-			if s, ok := have[p.ID]; !ok || !s.complete || wpTime(p.Modified).After(s.modified) {
+			if have.needs(p.ID, wpTime(p.Modified)) {
 				todo = append(todo, p.ID)
 			}
 			if im.Limit > 0 && len(seen) >= im.Limit {
@@ -398,10 +434,21 @@ func (im *Importer) picture(ctx context.Context, addr, caption, alt string) (*pi
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
+	if im.unavailable != nil {
+		if im.unavailable[addr] {
+			return nil, errors.New("not on the old site")
+		}
+		return nil, missingPhoto(addr)
+	}
 	b, _, err := im.fetch(ctx, addr, 25<<20)
 	if err != nil {
 		return nil, err
 	}
+	return im.storePicture(ctx, addr, caption, alt, b)
+}
+
+func (im *Importer) storePicture(ctx context.Context, addr, caption, alt string, b []byte) (*picture, error) {
+	var p picture
 	info, err := im.Media.Put(ctx, strings.NewReader(string(b)), 25<<20, addr)
 	if err != nil {
 		return nil, err
@@ -440,7 +487,8 @@ func (im *Importer) bodyPicture(ctx context.Context, src string) (*picture, erro
 	u.RawPath = ""
 	u.Path = sizeSuffix.ReplaceAllString(u.Path, "$1") // the original instead of a resized copy
 	p, err := im.picture(ctx, u.String(), "", "")
-	if err != nil && u.String() != small.String() {
+	var missing missingPhoto
+	if err != nil && !errors.As(err, &missing) && u.String() != small.String() {
 		p, err = im.picture(ctx, small.String(), "", "")
 	}
 	return p, err
@@ -491,6 +539,15 @@ func (im *Importer) placeSections(cats []int, rank map[int]int) (int, []int) {
 // save writes one story. It reports false when a photo is still missing.
 func (im *Importer) save(ctx context.Context, p post, pics map[int64]wpMedia, rank map[int]int) (bool, error) {
 	complete := true
+	var missing missingPhotos
+	note := func(err error) bool { // collects photos WordPress still has to send
+		var m missingPhoto
+		if errors.As(err, &m) {
+			missing = append(missing, string(m))
+			return true
+		}
+		return false
+	}
 	var featured *int64
 	featuredKey := ""
 	if p.Featured > 0 {
@@ -500,11 +557,17 @@ func (im *Importer) save(ctx context.Context, p post, pics map[int64]wpMedia, ra
 			if errors.Is(err, ErrBlocked) {
 				return false, err
 			}
-			if err != nil {
+			if note(err) {
+			} else if err != nil {
 				complete = false
 				slog.Warn("photo skipped", "wp_id", p.ID, "url", m.Source, "err", err)
 			} else {
 				featured, featuredKey = &pic.id, pic.key
+				if im.unavailable != nil { // sent without its caption
+					if _, err := im.DB.Exec(ctx, `UPDATE media SET caption=$2, alt=$3 WHERE id=$1 AND caption='' AND alt=''`, pic.id, api.HTMLToText(m.Caption.Rendered), m.Alt); err != nil {
+						return false, err
+					}
+				}
 			}
 		}
 	}
@@ -513,6 +576,9 @@ func (im *Importer) save(ctx context.Context, p post, pics map[int64]wpMedia, ra
 		pic, err := im.bodyPicture(ctx, src)
 		if errors.Is(err, ErrBlocked) {
 			blocked = err
+		}
+		if note(err) {
+			return ""
 		}
 		if err != nil {
 			complete = false
@@ -528,6 +594,9 @@ func (im *Importer) save(ctx context.Context, p post, pics map[int64]wpMedia, ra
 	}
 	if err != nil {
 		return false, err
+	}
+	if len(missing) > 0 {
+		return false, missing
 	}
 	if ctx.Err() != nil {
 		return false, ctx.Err()

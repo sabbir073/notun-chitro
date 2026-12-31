@@ -21,6 +21,7 @@ import (
 	"github.com/sabbir073/notun-chitro/apps/api/internal/media"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/secure"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/settings"
+	"github.com/sabbir073/notun-chitro/apps/api/internal/wpimport"
 )
 
 func main() {
@@ -61,7 +62,7 @@ func main() {
 	srv := &api.Server{
 		Cfg: cfg, DB: pool, Cache: cache.New(rdb), Settings: st, AI: ai.New(pool, st),
 		Auth:  &auth.Service{DB: pool, CookieSecure: cfg.CookieSecure, CookieDomain: cfg.CookieDomain},
-		Media: store,
+		Media: store, WPImport: wpimport.Routes(pool, store),
 	}
 	httpSrv := &http.Server{Addr: cfg.HTTPAddr, Handler: srv.Router(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {

@@ -2,6 +2,7 @@
 //
 //	docker compose exec api /app/import-wp                 everything (safe to run again)
 //	docker compose exec api /app/import-wp -limit 100      only the newest 100, as a trial
+//	docker compose exec api /app/import-wp -key            a key for the WordPress plugin (deploy/wordpress-plugin), valid 14 days
 //	... -ip 1.2.3.4   read the old site from this server after the domain has moved
 package main
 
@@ -9,6 +10,7 @@ import (
 	"context"
 	"crypto/tls"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -29,6 +31,8 @@ func main() {
 	ip := flag.String("ip", "", "IP address of the old server, once the domain points to the new one")
 	workers := flag.Int("workers", 4, "how many stories to copy at the same time")
 	limit := flag.Int("limit", 0, "only the newest N stories (0 = all)")
+	key := flag.Bool("key", false, "print a new key for the WordPress plugin; older keys stop working")
+	revoke := flag.Bool("revoke", false, "cancel the plugin key")
 	flag.Parse()
 	cfg := config.Load()
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -37,6 +41,12 @@ func main() {
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	must(err)
 	must(db.Migrate(ctx, pool))
+	if *key || *revoke {
+		k, err := wpimport.NewKey(ctx, pool, *key)
+		must(err)
+		fmt.Println(k)
+		return
+	}
 	store, err := media.NewStore(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioUseSSL)
 	must(err)
 

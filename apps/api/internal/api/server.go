@@ -25,6 +25,7 @@ type Server struct {
 	Auth     *auth.Service
 	Media    *media.Store
 	AI       *ai.Client
+	WPImport func(chi.Router) // receives stories from the old WordPress site
 }
 
 func (s *Server) Router() http.Handler {
@@ -44,6 +45,9 @@ func (s *Server) Router() http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/public", s.publicRoutes)
 		r.Route("/admin", s.adminRoutes)
+		if s.WPImport != nil {
+			r.With(noStore).Route("/public/wp-import", s.WPImport)
+		}
 	})
 	return r
 }

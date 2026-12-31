@@ -142,19 +142,21 @@ Keep a copy of `.env` and the backups outside the server. Without `APP_MASTER_KE
 
 ### Moving the old WordPress articles
 
-`import-wp` copies every published story of the old site with its photos, date and categories into the CMS. It only reads the
-old site, through WordPress's public API. The old host has a bot check (LiteSpeed "Bot Verification"), so **first ask the host to
-allow the VPS's IP address**; until then the import stops with a message that says so.
+Both ways below copy every published story with its photos, date and categories. They can be stopped and run again at any
+time: finished stories are skipped, stories changed in WordPress are refreshed, stories edited in the CMS are left alone, and
+missing photos are tried again. Nothing on the old site is changed. Run once more just before moving the DNS to pick up new stories.
 
-```bash
-docker compose exec api /app/import-wp -limit 100   # a trial with the newest 100
-docker compose exec api /app/import-wp              # everything; shows the time left
-```
+**With the WordPress plugin** (the old host's bot check stops reading from outside, so use this one):
 
-- Run it while the domain still points to the old site, and once more just before moving the DNS to pick up new stories.
-  After the move, add `-ip <old server IP>`.
-- It can be stopped and run again at any time. Finished stories are skipped, stories changed in WordPress are refreshed,
-  stories edited in the CMS are left alone, and missing photos are tried again.
+1. On the VPS: `docker compose exec api /app/import-wp -key` prints a key that works for 14 days.
+2. In the old WordPress: Plugins → Add New → Upload Plugin, choose the zip of `deploy/wordpress-plugin/alokito-sokal-mover`, activate.
+3. Tools → Move to new site: enter the new site's address and the key, try the newest 100, then move everything.
+   Keep the page open while it runs.
+4. Afterwards delete the plugin and run `docker compose exec api /app/import-wp -revoke`.
+
+**Reading the old site from the VPS**, only if its host allows the VPS's IP address: `docker compose exec api /app/import-wp`
+(`-limit 100` for a trial, `-ip <old server IP>` after the DNS has moved).
+
 - Expect roughly 5 GB of photos.
 - Old article (`/old-title/`, `/?p=123`) and category (`/category/…`) addresses redirect to the new ones.
 

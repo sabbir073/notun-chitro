@@ -22,7 +22,16 @@ www.{$SITE_DOMAIN} {
 }
 
 {$SITE_DOMAIN} {
-	import app web:3000
+	# Stories sent by the old WordPress site: large photos, so past the web app's upload limit.
+	handle /api/v1/public/wp-import/* {
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy api:8080
+	}
+	handle {
+		import app web:3000
+	}
 }
 
 {$CMS_DOMAIN} {
