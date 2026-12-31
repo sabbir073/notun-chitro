@@ -19,8 +19,14 @@
 @layer base {
   html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-bg); }
   body { min-height: 100vh; font-size: 15px; line-height: 1.6; }
-  button, select, summary { cursor: pointer; }
-  button:disabled { cursor: not-allowed; opacity: .55; }
+  /* Hand cursor on everything clickable (Tailwind v4 leaves buttons with the arrow). */
+  a[href], button, select, summary,
+  [role="button"], [role="tab"], [role="link"], [role="option"], [role="menuitem"], [role="switch"],
+  input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"], [type="range"]),
+  ::file-selector-button, ::-webkit-calendar-picker-indicator,
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"])) { cursor: pointer; }
+  :is(button, input, select):disabled, [aria-disabled="true"] { cursor: not-allowed; }
+  button:disabled { opacity: .55; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 }
 
