@@ -33,12 +33,17 @@ var translit = map[rune]string{
 	'০': "0", '১': "1", '২': "2", '৩': "3", '৪': "4", '৫': "5", '৬': "6", '৭': "7", '৮': "8", '৯': "9",
 }
 
+// JoinNukta writes ড়, ঢ় and য় as one character each; both spellings are in use in old addresses.
+func JoinNukta(s string) string { return nukta.Replace(s) }
+
+var nukta = strings.NewReplacer("ড\u09BC", "\u09DC", "ঢ\u09BC", "\u09DD", "য\u09BC", "\u09DF")
+
 var consonants = "কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহ\u09DC\u09DD\u09DF"
 var signs = "ািীুূৃেৈোৌ্ং"
 var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
 
 func Slugify(s string) string {
-	s = strings.NewReplacer("ড\u09BC", "\u09DC", "ঢ\u09BC", "\u09DD", "য\u09BC", "\u09DF").Replace(s)
+	s = JoinNukta(s)
 	rs := []rune(strings.ToLower(strings.TrimSpace(s)))
 	var b strings.Builder
 	for i, r := range rs {

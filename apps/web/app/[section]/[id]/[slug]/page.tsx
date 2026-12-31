@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { api, getBootstrap } from "@/lib/api";
 import type { Card, Img, SectionRef } from "@/lib/types";
 import { bnDate, bnNum } from "@/lib/bn";
-import { imgUrl, mediaUrl } from "@/lib/img";
+import { imgUrl, mediaUrl, ogImage } from "@/lib/img";
 import { AdSlot } from "@/components/AdSlot";
 import { articleHref, SectionHeader, StoryCard, StoryText, Thumb, Time } from "@/components/ui";
 import { Comments, FontSize, LiveUpdates, ReadingProgress, ShareBar } from "@/components/ArticleIslands";
@@ -38,8 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: a.seo_title || a.headline,
     description: desc,
     alternates: { canonical: url },
-    openGraph: { type: "article", url, title: a.social_title || a.headline, description: desc, images: image ? [{ url: image, width: 1200, height: 630 }] : undefined, publishedTime: a.published_at, modifiedTime: a.updated_at, section: a.section?.name },
-    twitter: { card: "summary_large_image", title: a.social_title || a.headline, description: desc, images: image ? [image] : undefined },
+    openGraph: { type: "article", url, title: a.social_title || a.headline, description: desc, images: [image ? { url: image, width: 1200, height: 630 } : ogImage(boot.settings)], publishedTime: a.published_at, modifiedTime: a.updated_at, section: a.section?.name },
+    twitter: { card: "summary_large_image", title: a.social_title || a.headline, description: desc, images: [image || ogImage(boot.settings).url] },
   };
 }
 
@@ -69,11 +69,12 @@ export default async function ArticlePage({ params }: Props) {
   const site = s.site_url || "";
   const yt = a.video_url ? youtubeId(a.video_url) : "";
   const body = splitBody(a.body_html);
+  const desc = a.seo_desc || a.summary;
   const updated = new Date(a.updated_at).getTime() - new Date(a.published_at).getTime() > 120000;
   const ld = [
     {
       "@context": "https://schema.org", "@type": a.type === "opinion" ? "OpinionNewsArticle" : a.type === "live" ? "LiveBlogPosting" : "NewsArticle",
-      headline: a.headline, description: a.summary, datePublished: a.published_at, dateModified: a.updated_at, mainEntityOfPage: `${site}${canonical}`,
+      headline: a.headline, description: desc, datePublished: a.published_at, dateModified: a.updated_at, mainEntityOfPage: `${site}${canonical}`,
       image: a.featured_image ? [`${site}${imgUrl(a.featured_image, 1200, 675)}`, `${site}${imgUrl(a.featured_image, 1200, 900)}`, `${site}${imgUrl(a.featured_image, 1200, 1200)}`] : undefined,
       articleSection: a.section?.name, inLanguage: "bn",
       author: { "@type": "Organization", name: a.byline || s.site_name },

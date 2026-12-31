@@ -1,5 +1,5 @@
 {
-  "name": "notunchitro-admin",
+  "name": "alokitosokal-admin",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",

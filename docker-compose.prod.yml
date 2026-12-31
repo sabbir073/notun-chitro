@@ -1,0 +1,55 @@
+# VPS overlay: HTTPS through Caddy, nothing else reachable from the internet.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# (deploy/install.sh writes COMPOSE_FILE into .env, so plain `docker compose` works too)
+x-required: &required
+  APP_ENV: production
+  COOKIE_SECURE: "true"
+  APP_MASTER_KEY: ${APP_MASTER_KEY:?set APP_MASTER_KEY in .env}
+  REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET in .env}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+  SEED_DEMO: ${SEED_DEMO:-false}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      CMS_DOMAIN: ${CMS_DOMAIN:?set CMS_DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on: [web, admin]
+    logging: &logs { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    logging: *logs
+  redis: { logging: *logs }
+  nats: { logging: *logs }
+  storage: { logging: *logs }
+  imgproxy: { logging: *logs }
+  api:
+    environment: *required
+    ports: !reset []
+    logging: *logs
+  worker:
+    environment: *required
+    logging: *logs
+  # Docker publishes ports past ufw, so web and CMS must not publish any.
+  web:
+    ports: !reset []
+    logging: *logs
+  admin:
+    environment:
+      PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+    ports: !reset []
+    logging: *logs
+
+volumes:
+  caddydata:
+  caddyconfig:

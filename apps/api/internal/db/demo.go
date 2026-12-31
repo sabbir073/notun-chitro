@@ -217,7 +217,7 @@ func SeedDemoExtras(ctx context.Context, db *pgxpool.Pool, upload Uploader) erro
 	now := time.Now()
 	for i, h := range []string{"আজকের সকাল: পাঁচ মিনিটে দিনের খবর", "অর্থনীতির হালচাল: রেমিট্যান্স কেন বাড়ছে", "মাঠের গল্প: বাছাইপর্বের জয় কীভাবে এল"} {
 		db.Exec(ctx, `INSERT INTO articles(slug,type,status,headline,summary,primary_section_id,featured_media_id,audio_media_id,author_id,published_at,first_published_at,body_html,body_text)
-			VALUES($1,'podcast','published',$2,'নতুন চিত্রের পডকাস্ট। এটি একটি নমুনা পর্ব।',(SELECT id FROM sections WHERE slug='podcast'),$3,$4,$5,$6,$6,'<p>এটি একটি নমুনা পডকাস্ট পর্ব। CMS থেকে নিজের অডিও ফাইল (MP3) যুক্ত করুন।</p>','নমুনা পডকাস্ট পর্ব')`,
+			VALUES($1,'podcast','published',$2,'আজকের আলোকিত সকালের পডকাস্ট। এটি একটি নমুনা পর্ব।',(SELECT id FROM sections WHERE slug='podcast'),$3,$4,$5,$6,$6,'<p>এটি একটি নমুনা পডকাস্ট পর্ব। CMS থেকে নিজের অডিও ফাইল (MP3) যুক্ত করুন।</p>','নমুনা পডকাস্ট পর্ব')`,
 			fmt.Sprintf("podcast-%d", i), h, mediaIDs[(i+1)%len(mediaIDs)], audioID, adminID, now.Add(-time.Duration(i*3+1)*time.Hour))
 	}
 	for i, h := range []string{"৬০ সেকেন্ডে আজকের শীর্ষ খবর", "কুয়াশায় ঢাকা সকাল", "বিপিএল নিলাম এক মিনিটে", "শীতের পিঠা বানানোর সহজ উপায়"} {

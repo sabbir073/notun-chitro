@@ -80,6 +80,10 @@ func htmlToText(h string) string {
 	return strings.TrimSpace(spaceRe.ReplaceAllString(html.UnescapeString(t), " "))
 }
 
+// SanitizeHTML and HTMLToText give the importer the same rules as the editor.
+func SanitizeHTML(h string) string { return sanitizer.Sanitize(h) }
+func HTMLToText(h string) string   { return htmlToText(h) }
+
 var validTypes = map[string]bool{"news": true, "opinion": true, "editorial": true, "live": true, "video": true, "photo": true, "podcast": true}
 
 func (s *Server) listArticles(w http.ResponseWriter, r *http.Request) error {

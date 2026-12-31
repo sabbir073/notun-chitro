@@ -1,5 +1,5 @@
 /* Service worker: offline reading for saved stories, an offline page, and web push. */
-const STATIC = "static-v1", PAGES = "pages-v1", SAVED = "saved-v1";
+const STATIC = "static-v2", PAGES = "pages-v1", SAVED = "saved-v1";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(PAGES).then((c) => c.add("/offline")).catch(() => {}).then(() => self.skipWaiting()));
@@ -34,7 +34,7 @@ self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) {}
   e.waitUntil(self.registration.showNotification(d.title || "নতুন খবর", {
-    body: d.body || "", icon: "/logo.png", badge: "/logo.png", image: d.image || undefined, tag: d.tag || undefined, data: { url: d.url || "/" },
+    body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", image: d.image || undefined, tag: d.tag || undefined, data: { url: d.url || "/" },
   }));
 });
 self.addEventListener("notificationclick", (e) => {

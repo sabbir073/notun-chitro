@@ -1,24 +1,24 @@
-# নতুন চিত্র — full stack for Docker Desktop (Windows/macOS) and a single VPS.
+# আজকের আলোকিত সকাল — full stack for Docker Desktop (Windows/macOS) and a single VPS.
 #   docker compose up -d --build
 #   Site:  http://localhost:3000     CMS: http://localhost:3001
 # Only infrastructure secrets live in .env. Every API key and editorial
 # setting is managed from CMS → Settings.
-name: notunchitro
+name: alokitosokal
 
 x-backend-env: &backend-env
   APP_ENV: ${APP_ENV:-development}
-  DATABASE_URL: postgres://${POSTGRES_USER:-notunchitro}:${POSTGRES_PASSWORD:-notunchitro}@postgres:5432/${POSTGRES_DB:-notunchitro}?sslmode=disable
+  DATABASE_URL: postgres://${POSTGRES_USER:-alokitosokal}:${POSTGRES_PASSWORD:-alokitosokal}@postgres:5432/${POSTGRES_DB:-alokitosokal}?sslmode=disable
   REDIS_URL: redis://redis:6379/0
   NATS_URL: nats://nats:4222
   S3_ENDPOINT: storage:8333
-  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-notunchitro}
-  S3_SECRET_KEY: ${S3_SECRET_KEY:-notunchitro-storage-secret}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-alokitosokal}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-alokitosokal-storage-secret}
   S3_BUCKET: media
   APP_MASTER_KEY: ${APP_MASTER_KEY:-change-this-to-a-long-random-string-0123456789}
   WEB_INTERNAL_URL: http://web:3000
   REVALIDATE_SECRET: ${REVALIDATE_SECRET:-change-this-revalidate-secret}
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
-  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@notunchitro.com}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ajkeralokitosokal.com}
   ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe!2026}
   SEED_DEMO: ${SEED_DEMO:-true}
 
@@ -27,14 +27,14 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-notunchitro}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-notunchitro}
-      POSTGRES_DB: ${POSTGRES_DB:-notunchitro}
+      POSTGRES_USER: ${POSTGRES_USER:-alokitosokal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alokitosokal}
+      POSTGRES_DB: ${POSTGRES_DB:-alokitosokal}
       TZ: Asia/Dhaka
     command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=200", "-c", "timezone=Asia/Dhaka"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-notunchitro}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alokitosokal}"]
       interval: 5s
       retries: 20
 
@@ -69,8 +69,8 @@ services:
       IMGPROXY_USE_S3: "true"
       IMGPROXY_S3_ENDPOINT: http://storage:8333
       IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: "true"
-      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-notunchitro}
-      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-notunchitro-storage-secret}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-alokitosokal}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-alokitosokal-storage-secret}
       AWS_REGION: us-east-1
       IMGPROXY_ALLOWED_SOURCES: "s3://media/"
       IMGPROXY_ENABLE_WEBP_DETECTION: "true"
