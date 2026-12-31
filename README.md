@@ -134,7 +134,7 @@ the domain's DNS.
 | Task | Command |
 | --- | --- |
 | Update to the latest code | `sudo bash deploy/update.sh` |
-| Back up now | `sudo bash deploy/backup.sh` (files in `backups/`, kept 14 days) |
+| Back up now | `sudo bash deploy/backup.sh` (files in `backups/`: database kept 14 days, photos the 2 newest archives) |
 | Restore | `sudo bash deploy/restore.sh 20270101-033000` |
 | Logs | `docker compose logs -f api` |
 
