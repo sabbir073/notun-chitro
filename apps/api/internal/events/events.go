@@ -53,7 +53,7 @@ func Connect(url string) (*nats.Conn, nats.JetStreamContext, error) {
 	var nc *nats.Conn
 	var err error
 	for i := 0; i < 30; i++ {
-		nc, err = nats.Connect(url, nats.Name("notunchitro"), nats.MaxReconnects(-1))
+		nc, err = nats.Connect(url, nats.Name("alokitosokal"), nats.MaxReconnects(-1))
 		if err == nil {
 			break
 		}

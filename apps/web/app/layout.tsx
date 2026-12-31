@@ -5,7 +5,7 @@ import { getBootstrap } from "@/lib/api";
 import { Footer, Header } from "@/components/Chrome";
 import { CookieBanner, TabBar, TimeUpdater } from "@/components/Islands";
 import { AppShell, PageBeacon } from "@/components/Reader";
-import { mediaUrl } from "@/lib/img";
+import { mediaUrl, ogImage } from "@/lib/img";
 import { AdSlot } from "@/components/AdSlot";
 
 const FONTS: Record<string, string> = { hind: '"Hind Siliguri"', anek: '"Anek Bangla"', noto_sans: '"Noto Sans Bengali"', noto_serif: '"Noto Serif Bengali"' };
@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description: s.meta_description,
     applicationName: s.site_name,
     manifest: "/manifest.webmanifest",
-    icons: s.favicon_key ? { icon: mediaUrl(s.favicon_key) } : undefined,
-    openGraph: { siteName: s.site_name, locale: "bn_BD", type: "website" },
+    icons: s.favicon_key ? { icon: mediaUrl(s.favicon_key) } : { icon: [{ url: "/favicon.png", sizes: "32x32" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+    openGraph: { siteName: s.site_name, locale: "bn_BD", type: "website", images: [ogImage(s)] },
     twitter: { card: "summary_large_image" },
     robots: { index: true, follow: true, "max-image-preview": "large" },
     verification: { google: s.google_site_verification || undefined, other: s.bing_site_verification ? { "msvalidate.01": s.bing_site_verification } : undefined },

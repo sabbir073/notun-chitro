@@ -13,3 +13,8 @@ export function imgUrl(img: Img | null | undefined, w: number, h: number) {
 export function mediaUrl(key: string | undefined) {
   return key ? `/media/${key}` : "";
 }
+
+/** Picture shown when a page without its own photo is shared (CMS → Settings → General, else the logo card). */
+export function ogImage(s: { og_default_key?: string }) {
+  return { url: s.og_default_key ? mediaUrl(s.og_default_key) : "/og-default.png", width: 1200, height: 630 };
+}

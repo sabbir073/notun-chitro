@@ -10,8 +10,11 @@ import { AccountButton } from "./Reader";
 function Logo({ b, className = "", footer = false }: { b: Bootstrap; className?: string; footer?: boolean }) {
   const s = b.settings;
   const src = s.logo_key ? mediaUrl(s.logo_key) : "/logo.png";
-  const img = <img src={src} alt={s.site_name} width={420} height={118} className={`h-auto ${className}`} fetchPriority={footer ? undefined : "high"} />;
-  return footer ? <span className="inline-block bg-white rounded p-2">{img}</span> : img;
+  // A logo uploaded without a dark version is used in both themes.
+  const dark = s.logo_dark_key ? mediaUrl(s.logo_dark_key) : s.logo_key ? src : "/logo-dark.png";
+  const img = (url: string, theme = "") => <img src={url} alt={s.site_name} width={840} height={222} className={`h-auto ${className} ${theme}`} loading={theme.startsWith("hidden") ? "lazy" : undefined} fetchPriority={footer || theme.startsWith("hidden") ? undefined : "high"} />;
+  if (footer) return <span className="inline-block bg-white rounded p-2">{img(src)}</span>;
+  return dark === src ? img(src) : <>{img(src, "dark:hidden")}{img(dark, "hidden dark:inline-block")}</>;
 }
 
 function NavLink({ i, className }: { i: MenuItem; className: string }) {

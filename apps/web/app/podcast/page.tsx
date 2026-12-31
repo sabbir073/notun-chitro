@@ -4,7 +4,7 @@ import type { Card } from "@/lib/types";
 import { Crumbs, ListingLayout, MediaGrid, PageTitle, pageNum } from "@/components/Listing";
 import { Pager } from "@/components/ui";
 
-export const metadata: Metadata = { title: "পডকাস্ট", description: "শুনুন নতুন চিত্রের পডকাস্ট।", alternates: { canonical: "/podcast" } };
+export const metadata: Metadata = { title: "পডকাস্ট", description: "শুনুন আজকের আলোকিত সকালের পডকাস্ট।", alternates: { canonical: "/podcast" } };
 type Props = { searchParams: Promise<{ page?: string }> };
 
 export default async function Page({ searchParams }: Props) {
@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: Props) {
   return (
     <div className="wrap py-6">
       <Crumbs items={[{ name: "পডকাস্ট" }]} />
-      <PageTitle title="পডকাস্ট" sub="শুনুন নতুন চিত্রের পডকাস্ট।" />
+      <PageTitle title="পডকাস্ট" sub="শুনুন আজকের আলোকিত সকালের পডকাস্ট।" />
       {!d.items.length && <p className="text-ink3 py-16 text-center">এখানে এখনো কিছু নেই।</p>}<MediaGrid items={d.items} kind="podcast" /><Pager base="/podcast" page={page} hasMore={d.has_more} />
     </div>
   );

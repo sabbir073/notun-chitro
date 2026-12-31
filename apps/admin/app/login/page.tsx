@@ -21,7 +21,7 @@ export default function Login() {
   return (
     <div className="min-h-screen grid place-items-center p-4">
       <form onSubmit={submit} className="card p-7 w-full max-w-[400px] flex flex-col gap-4">
-        <img src="/logo.png" alt="নতুন চিত্র" width={210} height={59} className="mx-auto" />
+        <img src="/logo.png" alt="আজকের আলোকিত সকাল" width={240} height={63} className="mx-auto" />
         <h1 className="text-center font-bold text-lg text-brand">CMS লগইন</h1>
         <LangSwitch className="self-center" />
         {err && <div role="alert" className="bg-[#fde8e9] text-danger font-semibold rounded-md px-4 py-2.5 text-sm">{err}</div>}

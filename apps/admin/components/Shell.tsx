@@ -99,7 +99,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
           <aside className={`${open ? "block" : "hidden"} lg:block bg-brand text-white overflow-y-auto fixed inset-0 z-40 lg:sticky lg:inset-auto lg:top-0 lg:h-screen lg:z-auto`}>
             <div className="p-4 flex items-center justify-between">
-              <Link href="/" className="bg-white rounded px-2 py-1 inline-block"><img src="/logo.png" alt="নতুন চিত্র" width={150} height={42} /></Link>
+              <Link href="/" className="bg-white rounded px-2 py-1 inline-block"><img src="/logo.png" alt="আজকের আলোকিত সকাল" width={150} height={40} /></Link>
               <button className="lg:hidden text-2xl" onClick={() => setOpen(false)} aria-label="বন্ধ">×</button>
             </div>
             <nav className="px-3 pb-6">

@@ -379,7 +379,7 @@ export const EN: Record<string, string> = {
   "ধরন": "Type",
   "নতুন আপডেট লিখুন…": "Write a new update…",
   "নতুন কী তৈরি করলে আগের সব সাবস্ক্রাইবারকে আবার অনুমতি দিতে হবে। এগোবেন?": "Creating new keys means every existing subscriber must give permission again. Continue?",
-  "নতুন চিত্র CMS": "Notun Chitro CMS",
+  "আজকের আলোকিত সকাল CMS": "Ajker Alokito Sokal CMS",
   "নতুন ট্যাগ তৈরি হবে": "A new tag will be created",
   "নতুন ট্যাগ তৈরির অনুমতি নেই": "You do not have permission to create new tags",
   "নতুন ট্যাবে": "Open in new tab",

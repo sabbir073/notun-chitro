@@ -186,8 +186,18 @@ func SeedEssentials(ctx context.Context, db *pgxpool.Pool, adminEmail, adminPass
 			db.Exec(ctx, `INSERT INTO homepage_blocks(type,title,layout,config,sort) VALUES($1,$2,$3,$4,$5)`, b.typ, b.title, b.layout, cfg, i)
 		}
 		pages := [][2]string{{"about", "আমাদের সম্পর্কে"}, {"contact", "যোগাযোগ"}, {"advertise", "বিজ্ঞাপন দিন"}, {"privacy", "গোপনীয়তা নীতি"}, {"terms", "শর্তাবলি"}, {"corrections", "সংশোধনী নীতি"}}
+		const contact = `<p><strong>সম্পাদকীয় কার্যালয়:</strong> বাড়ি নং-১০, রোড নং-০২, সেক্টর নং-০৬ (৫ম তলা), উত্তরা, ঢাকা-১২৩০</p><p><strong>ফোন:</strong> ০২ ৪৮৯৫১১৭৮<br><strong>মোবাইল:</strong> ০১৭৫৬ ৩২৯ ৪৯৬<br><strong>বার্তা বিভাগ:</strong> ০১৮৮২২২৫৪৬২</p><p><strong>ইমেইল:</strong> <a href="mailto:dailyalokitosokalnews@gmail.com">dailyalokitosokalnews@gmail.com</a></p>`
+		body := map[string]string{
+			"about":     `<p>আজকের আলোকিত সকাল একটি বাংলা সংবাদপত্র। আমাদের মূলমন্ত্র: সত্য প্রকাশে নির্ভীক।</p><h2>সম্পাদকমণ্ডলী</h2><p>ভারপ্রাপ্ত সম্পাদক: মোখলেছুর রহমান মাসুম<br>প্রকাশক: সুইটি আক্তার খানম<br>উপদেষ্টা: এম নাজমুল হাসান</p>` + contact,
+			"contact":   contact,
+			"advertise": `<p>বিজ্ঞাপনের জন্য যোগাযোগ করুন:</p>` + contact,
+		}
 		for _, p := range pages {
-			db.Exec(ctx, `INSERT INTO pages(slug,title,body_html) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, p[0], p[1], "<p>এই পাতার লেখা CMS → স্থির পাতা থেকে সম্পাদনা করুন।</p>")
+			html := body[p[0]]
+			if html == "" {
+				html = "<p>এই পাতার লেখা CMS → স্থির পাতা থেকে সম্পাদনা করুন।</p>"
+			}
+			db.Exec(ctx, `INSERT INTO pages(slug,title,body_html) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, p[0], p[1], html)
 		}
 		slog.Info("seeded sections, menus, homepage and pages")
 	}

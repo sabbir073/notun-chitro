@@ -36,12 +36,12 @@ func Load() Config {
 	return Config{
 		Env:              get("APP_ENV", "development"),
 		HTTPAddr:         get("HTTP_ADDR", ":8080"),
-		DatabaseURL:      get("DATABASE_URL", "postgres://notunchitro:notunchitro@localhost:5432/notunchitro?sslmode=disable"),
+		DatabaseURL:      get("DATABASE_URL", "postgres://alokitosokal:alokitosokal@localhost:5432/alokitosokal?sslmode=disable"),
 		RedisURL:         get("REDIS_URL", "redis://localhost:6379/0"),
 		NatsURL:          get("NATS_URL", "nats://localhost:4222"),
 		MinioEndpoint:    get("S3_ENDPOINT", "localhost:8333"),
-		MinioAccessKey:   get("S3_ACCESS_KEY", "notunchitro"),
-		MinioSecretKey:   get("S3_SECRET_KEY", "notunchitro-storage-secret"),
+		MinioAccessKey:   get("S3_ACCESS_KEY", "alokitosokal"),
+		MinioSecretKey:   get("S3_SECRET_KEY", "alokitosokal-storage-secret"),
 		MinioBucket:      get("S3_BUCKET", "media"),
 		MinioUseSSL:      getBool("S3_USE_SSL", false),
 		MasterKey:        get("APP_MASTER_KEY", "dev-only-master-key-change-me-0123456789"),
@@ -50,7 +50,7 @@ func Load() Config {
 		CookieSecure:     getBool("COOKIE_SECURE", false),
 		CookieDomain:     get("COOKIE_DOMAIN", ""),
 		SeedDemo:         getBool("SEED_DEMO", true),
-		AdminEmail:       get("ADMIN_EMAIL", "admin@notunchitro.com"),
+		AdminEmail:       get("ADMIN_EMAIL", "admin@ajkeralokitosokal.com"),
 		AdminPassword:    get("ADMIN_PASSWORD", "ChangeMe!2026"),
 	}
 }

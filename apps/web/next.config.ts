@@ -4,10 +4,48 @@ const API = process.env.API_INTERNAL_URL || "http://localhost:8080";
 const IMG = process.env.IMGPROXY_INTERNAL_URL || "http://localhost:8081";
 const STORAGE = process.env.STORAGE_INTERNAL_URL || "http://localhost:8333";
 
+// Category addresses of the previous WordPress site, so shared links and search results keep working.
+const OLD_CATEGORIES: Record<string, string> = {
+  "জাতীয়": "national",
+  "আন্তর্জাতিক": "international",
+  "রাজনীতি": "politics",
+  "সারাবাংলা": "country",
+  "অর্থ-ও-বাণিজ্য": "economy",
+  "আইন-আদালত": "law-courts",
+  "রাজধানী": "national",
+  "বিজ্ঞান-ও-প্রযুক্তি": "technology",
+  "খেলাধুলা": "sports",
+  "বিনোদন": "entertainment",
+  "স্বাস্থ্য": "health",
+  "লাইফস্টাইল": "lifestyle",
+  "শিক্ষাঙ্গন": "education",
+  "ধর্ম-ও-জীবন": "religion",
+  "ফিচার-সাহিত্য": "feature",
+  "বিচিত্র-খবর": "feature",
+  "বিচিত্র-খবর/মতামত": "opinion",
+  "সম্পাদকীয়": "opinion",
+  "অপরাধ": "crime",
+  "অন্যান্য": "latest",
+  "অন্যান্য/প্রবাস": "probash",
+  "কৃষি-ও-বানিজ্য": "agriculture",
+  "জনতার-কথা": "opinion",
+  "বিশেষ-প্রতিবেদন": "feature",
+  "সাহিত্য-ও-সাংস্কৃতি": "literature",
+  "স্লাইডার": "latest",
+};
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   images: { unoptimized: true }, // images are resized by imgproxy (see lib/img.ts)
+  async redirects() {
+    return [
+      // WordPress wrote "য়" as one character in some addresses and as two in others.
+      ...Object.entries(OLD_CATEGORIES).flatMap(([from, to]) => [[from, to], [from.replaceAll("\u09af\u09bc", "\u09df"), to]]).filter(([f], i, l) => i === 0 || l[i - 1][0] !== f).flatMap(([from, to]) => ["", "/page/:n(\\d+)", "/feed"].map((tail) => ({ source: `/category/${encodeURI(from)}${tail}`, destination: `/${to}`, permanent: true }))),
+      { source: `/${encodeURI("আমাদের-পরিবার")}`, destination: "/page/about", permanent: true },
+      { source: "/feed", destination: "/rss.xml", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/api/v1/public/:path*", destination: `${API}/api/v1/public/:path*` },

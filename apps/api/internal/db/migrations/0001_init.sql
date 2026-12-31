@@ -1,4 +1,4 @@
--- নতুন চিত্র — initial schema
+-- আজকের আলোকিত সকাল — initial schema
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 

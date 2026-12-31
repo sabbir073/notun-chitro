@@ -235,7 +235,7 @@ func (w *Worker) getJSON(ctx context.Context, url string, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
-	req.Header.Set("User-Agent", "notunchitro-widgets/1.0")
+	req.Header.Set("User-Agent", "alokitosokal-widgets/1.0")
 	resp, err := w.HTTP.Do(req)
 	if err != nil {
 		return err
