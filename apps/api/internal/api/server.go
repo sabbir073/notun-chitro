@@ -210,6 +210,7 @@ func (s *Server) publicRoutes(r chi.Router) {
 	r.Get("/locations/{level}/{slug}", httpx.H(s.pubLocation))
 	r.Get("/district-feed", httpx.H(s.pubDistrictFeed))
 	r.Get("/pages/{slug}", httpx.H(s.pubPage))
+	r.Get("/legacy", httpx.H(s.pubLegacy))
 	r.Get("/widgets", httpx.H(s.pubWidgets))
 	r.Get("/polls/{id}", httpx.H(s.pubPoll))
 	r.Post("/polls/{id}/vote", httpx.H(s.pubVote))

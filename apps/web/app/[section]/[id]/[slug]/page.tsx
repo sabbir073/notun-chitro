@@ -69,11 +69,12 @@ export default async function ArticlePage({ params }: Props) {
   const site = s.site_url || "";
   const yt = a.video_url ? youtubeId(a.video_url) : "";
   const body = splitBody(a.body_html);
+  const desc = a.seo_desc || a.summary;
   const updated = new Date(a.updated_at).getTime() - new Date(a.published_at).getTime() > 120000;
   const ld = [
     {
       "@context": "https://schema.org", "@type": a.type === "opinion" ? "OpinionNewsArticle" : a.type === "live" ? "LiveBlogPosting" : "NewsArticle",
-      headline: a.headline, description: a.summary, datePublished: a.published_at, dateModified: a.updated_at, mainEntityOfPage: `${site}${canonical}`,
+      headline: a.headline, description: desc, datePublished: a.published_at, dateModified: a.updated_at, mainEntityOfPage: `${site}${canonical}`,
       image: a.featured_image ? [`${site}${imgUrl(a.featured_image, 1200, 675)}`, `${site}${imgUrl(a.featured_image, 1200, 900)}`, `${site}${imgUrl(a.featured_image, 1200, 1200)}`] : undefined,
       articleSection: a.section?.name, inLanguage: "bn",
       author: { "@type": "Organization", name: a.byline || s.site_name },

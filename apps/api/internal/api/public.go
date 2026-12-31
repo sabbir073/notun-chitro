@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sabbir073/notun-chitro/apps/api/internal/auth"
+	"github.com/sabbir073/notun-chitro/apps/api/internal/bangla"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/httpx"
 	"github.com/sabbir073/notun-chitro/apps/api/internal/settings"
 )
@@ -587,6 +588,21 @@ func (s *Server) pubSitemapNews(w http.ResponseWriter, r *http.Request) error {
 	return s.cached(w, r, "sitemap:news", func(ctx context.Context) (any, error) {
 		return s.sitemapRows(ctx, ` AND a.published_at > now() - interval '48 hours' ORDER BY a.published_at DESC LIMIT 1000`)
 	})
+}
+
+// pubLegacy finds the new address of a story from the old WordPress site, by its old slug or ?p= number.
+func (s *Server) pubLegacy(w http.ResponseWriter, r *http.Request) error {
+	slug := bangla.JoinNukta(strings.Trim(r.URL.Query().Get("slug"), "/"))
+	wpID := httpx.QueryInt(r, "p", 0)
+	var id int64
+	var sec, name string
+	err := s.DB.QueryRow(r.Context(), `SELECT a.id, coalesce(s.slug,'news'), a.slug FROM legacy_articles l JOIN articles a ON a.id=l.article_id
+		LEFT JOIN sections s ON s.id=a.primary_section_id WHERE (($1 <> '' AND l.slug=$1) OR ($2 > 0 AND l.wp_id=$2)) AND `+published+` ORDER BY l.wp_id DESC LIMIT 1`, slug, wpID).Scan(&id, &sec, &name)
+	if err != nil {
+		return httpx.ErrNotFound
+	}
+	httpx.OK(w, map[string]string{"path": fmt.Sprintf("/%s/%d/%s", sec, id, name)})
+	return nil
 }
 
 func (s *Server) pubSitemapArticles(w http.ResponseWriter, r *http.Request) error {

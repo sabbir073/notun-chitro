@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { api, getBootstrap } from "@/lib/api";
 import type { Card, SectionRef } from "@/lib/types";
 import { AdSlot } from "@/components/AdSlot";
@@ -12,8 +13,19 @@ type Props = { params: Promise<{ section: string }>; searchParams: Promise<{ pag
 
 const load = (slug: string, page: number) => api<Data>(`/sections/${encodeURIComponent(slug)}?page=${page}`, { tags: [`section:${slug}`], revalidate: 120 });
 
+/** Stories of the old WordPress site lived at /old-slug; send them to their new address. */
+async function redirectOldStory(section: string) {
+  const boot = await getBootstrap();
+  if (boot.sections.some((x) => x.slug === section)) return;
+  let slug = section;
+  try { slug = decodeURIComponent(section); } catch {}
+  const old = await api<{ path: string } | null>(`/legacy?slug=${encodeURIComponent(slug)}`, { revalidate: 3600, allow404: true });
+  if (old) permanentRedirect(old.path);
+}
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { section } = await params;
+  await redirectOldStory(section);
   const page = Math.max(1, parseInt((await searchParams).page || "1") || 1);
   const d = await load(section, page);
   return { title: (d.section.seo_title || d.section.name) + (page > 1 ? ` · পাতা ${bnNum(page)}` : ""), description: d.section.seo_desc || d.section.description, alternates: { canonical: `/${section}` } };
@@ -21,6 +33,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function SectionPage({ params, searchParams }: Props) {
   const { section } = await params;
+  await redirectOldStory(section);
   const page = Math.max(1, parseInt((await searchParams).page || "1") || 1);
   const [d, boot] = await Promise.all([load(section, page), getBootstrap()]);
   const s = boot.settings;

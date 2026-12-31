@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
       // WordPress wrote "য়" as one character in some addresses and as two in others.
       ...Object.entries(OLD_CATEGORIES).flatMap(([from, to]) => [[from, to], [from.replaceAll("\u09af\u09bc", "\u09df"), to]]).filter(([f], i, l) => i === 0 || l[i - 1][0] !== f).flatMap(([from, to]) => ["", "/page/:n(\\d+)", "/feed"].map((tail) => ({ source: `/category/${encodeURI(from)}${tail}`, destination: `/${to}`, permanent: true }))),
       { source: `/${encodeURI("আমাদের-পরিবার")}`, destination: "/page/about", permanent: true },
+      // WordPress short links: /?p=123
+      { source: "/", has: [{ type: "query", key: "p", value: "(?<p>\\d+)" }], destination: "/old-story/:p", permanent: true },
       { source: "/feed", destination: "/rss.xml", permanent: true },
     ];
   },

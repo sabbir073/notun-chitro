@@ -140,8 +140,23 @@ the domain's DNS.
 
 Keep a copy of `.env` and the backups outside the server. Without `APP_MASTER_KEY` the stored API keys cannot be read.
 
-The category addresses of the old WordPress site (`/category/…`) redirect to the new sections. Old article addresses do not, because
-the old articles are not imported.
+### Moving the old WordPress articles
+
+`import-wp` copies every published story of the old site with its photos, date and categories into the CMS. It only reads the
+old site, through WordPress's public API. The old host has a bot check (LiteSpeed "Bot Verification"), so **first ask the host to
+allow the VPS's IP address**; until then the import stops with a message that says so.
+
+```bash
+docker compose exec api /app/import-wp -limit 100   # a trial with the newest 100
+docker compose exec api /app/import-wp              # everything; shows the time left
+```
+
+- Run it while the domain still points to the old site, and once more just before moving the DNS to pick up new stories.
+  After the move, add `-ip <old server IP>`.
+- It can be stopped and run again at any time. Finished stories are skipped, stories changed in WordPress are refreshed,
+  stories edited in the CMS are left alone, and missing photos are tried again.
+- Expect roughly 5 GB of photos.
+- Old article (`/old-title/`, `/?p=123`) and category (`/category/…`) addresses redirect to the new ones.
 
 ## Brand
 
